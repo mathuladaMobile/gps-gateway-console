@@ -331,7 +331,10 @@ function scrollToIssues() {
               <tbody>
                 <tr v-for="m in g.models" :key="m.model">
                   <td class="text-no-wrap">{{ m.model }}</td>
-                  <td class="text-end tabular">{{ fmt(m.total) }}</td>
+                  <td class="text-end tabular text-no-wrap">
+                    {{ fmt(m.total) }}
+                    <span class="text-medium-emphasis">({{ pctText(m.total, g.devices) }})</span>
+                  </td>
                   <td class="text-end tabular" :class="{ 'text-success': m.online }">
                     {{ fmt(m.online) }}
                   </td>
@@ -342,12 +345,25 @@ function scrollToIssues() {
                     {{ fmt(m.offline) }}
                   </td>
                   <td class="bar-col">
-                    <v-progress-linear
-                      :model-value="pct(m.online, m.total)"
-                      color="success"
-                      height="5"
-                      rounded
-                    />
+                    <v-tooltip location="top">
+                      <template #activator="{ props }">
+                        <v-progress-linear
+                          v-bind="props"
+                          :model-value="pct(m.online, m.online + m.offline)"
+                          color="success"
+                          bg-color="grey"
+                          bg-opacity="0.6"
+                          height="5"
+                          rounded
+                        />
+                      </template>
+                      Online {{ splitPct(m.online, m.offline).online }} ·
+                      Offline {{ splitPct(m.online, m.offline).offline }}
+                    </v-tooltip>
+                    <div class="d-flex justify-space-between text-caption tabular bar-legend">
+                      <span class="text-success">{{ splitPct(m.online, m.offline).online }}</span>
+                      <span class="text-medium-emphasis">{{ splitPct(m.online, m.offline).offline }}</span>
+                    </div>
                   </td>
                 </tr>
               </tbody>
@@ -612,6 +628,10 @@ function scrollToIssues() {
 }
 .bar-col {
   width: 30%;
+}
+.bar-legend {
+  line-height: 1.2;
+  margin-top: 2px;
 }
 .proxy-select {
   max-width: 200px;
