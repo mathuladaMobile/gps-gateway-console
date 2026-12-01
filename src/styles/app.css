@@ -58,6 +58,22 @@ a {
   max-height: calc(100vh - 240px);
 }
 
+/* Pagination: light border + muted numbers; current page is a solid primary pill */
+.v-pagination .v-btn--variant-outlined {
+  border-color: rgb(var(--v-theme-input-border));
+  color: rgba(var(--v-theme-on-surface), var(--v-medium-emphasis-opacity));
+  font-weight: 500;
+}
+.v-pagination .v-pagination__item--is-active .v-btn {
+  background: rgb(var(--v-theme-primary));
+  border-color: rgb(var(--v-theme-primary));
+  color: rgb(var(--v-theme-on-primary)) !important;
+  font-weight: 600;
+}
+.v-pagination .v-pagination__item--is-active .v-btn .v-btn__overlay {
+  opacity: 0;
+}
+
 /* Status chips: bold pill */
 .v-chip.v-chip--size-small {
   font-weight: 600;
