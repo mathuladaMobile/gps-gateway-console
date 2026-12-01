@@ -52,6 +52,12 @@ a {
   font-weight: 600 !important;
 }
 
+/* Sticky headers: tables scroll inside themselves once taller than the viewport,
+   so the fixed-header row stays visible (fixedHeader is on by default in vuetify.ts) */
+.v-table--fixed-header > .v-table__wrapper {
+  max-height: calc(100vh - 240px);
+}
+
 /* Status chips: bold pill */
 .v-chip.v-chip--size-small {
   font-weight: 600;

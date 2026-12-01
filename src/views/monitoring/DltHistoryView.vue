@@ -17,6 +17,7 @@ import { usePermission } from "@/composables/usePermission";
 import { tr } from "@/i18n";
 import {
   defaultRange,
+  todayRange,
   downloadExcel,
   MAX_RANGE_HOURS,
   orDash,
@@ -91,7 +92,8 @@ let quickRange = ["", ""];
 function setQuick(v: Quick) {
   quick.value = v;
   if (v === "custom") return;
-  quickRange = defaultRange(QUICK_HOURS[v]);
+  // 24h = today 00:00–23:59; the others end now
+  quickRange = v === "24h" ? todayRange() : defaultRange(QUICK_HOURS[v]);
   [from.value, to.value] = quickRange;
 }
 setQuick("1h");
@@ -338,7 +340,6 @@ watch(
             v-model:from="from"
             v-model:to="to"
             :min="retentionMin('6M')"
-            :max="new Date().toISOString()"
             :max-hours="MAX_RANGE_HOURS"
           />
         </v-row>

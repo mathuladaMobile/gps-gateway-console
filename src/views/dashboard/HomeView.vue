@@ -182,9 +182,9 @@ function scrollToIssues() {
     </v-alert>
 
     <v-card v-if="summary?.problems" class="problem-banner">
-      <v-card-text class="d-flex align-center ga-3">
+      <v-card-text class="d-flex flex-wrap align-center ga-3">
         <v-icon icon="mdi-circle" color="error" size="14" />
-        <div>
+        <div class="banner-text">
           <div class="text-h6 font-weight-bold">
             {{ t("dashboard.issues.title", { n: summary.problems }) }}
           </div>
@@ -203,7 +203,7 @@ function scrollToIssues() {
           <div class="text-body-2 text-medium-emphasis">
             {{ t("dashboard.stat.destinations") }}
           </div>
-          <div class="text-h4 font-weight-bold tabular my-2">
+          <div class="stat-value font-weight-bold tabular my-2">
             {{ summary ? fmt(summary.destinations) : "-" }}
           </div>
           <div class="text-caption text-medium-emphasis">
@@ -215,7 +215,7 @@ function scrollToIssues() {
         <v-card-text>
           <div class="text-body-2 text-medium-emphasis">ALERT</div>
           <div
-            class="text-h4 font-weight-bold tabular my-2"
+            class="stat-value font-weight-bold tabular my-2"
             :class="{ 'text-error': summary?.alert }"
           >
             {{ summary ? fmt(summary.alert) : "-" }}
@@ -229,7 +229,7 @@ function scrollToIssues() {
         <v-card-text>
           <div class="text-body-2 text-medium-emphasis">WAIT</div>
           <div
-            class="text-h4 font-weight-bold tabular my-2"
+            class="stat-value font-weight-bold tabular my-2"
             :class="{ 'text-warning': summary?.wait }"
           >
             {{ summary ? fmt(summary.wait) : "-" }}
@@ -244,7 +244,7 @@ function scrollToIssues() {
           <div class="text-body-2 text-medium-emphasis">
             {{ t("dashboard.stat.devices") }}
           </div>
-          <div class="text-h4 font-weight-bold tabular my-2">
+          <div class="stat-value font-weight-bold tabular my-2">
             {{ summary ? fmt(summary.devices) : "-" }}
           </div>
           <div class="text-caption text-medium-emphasis">{{ devicesSub }}</div>
@@ -270,9 +270,9 @@ function scrollToIssues() {
           :class="`accent-left--${genColor(g)}`"
         >
           <v-card-text>
-            <div class="d-flex align-center mb-3">
+            <div class="d-flex flex-wrap align-center ga-1 mb-3">
               <span class="text-h6 font-weight-bold">{{ g.categoryId }}</span>
-              <span class="text-body-2 text-medium-emphasis ml-2">
+              <span class="text-body-2 text-medium-emphasis ml-1">
                 {{ GEN_NAME[g.categoryId] ?? "" }}
               </span>
               <v-spacer />
@@ -345,7 +345,7 @@ function scrollToIssues() {
             <div class="text-caption text-medium-emphasis mb-1">
               {{ t("dashboard.gen.models") }}
             </div>
-            <v-table density="compact" class="mini-table">
+            <v-table density="compact" class="mini-table nowrap-head">
               <thead>
                 <tr>
                   <th>{{ t("dashboard.gen.model") }}</th>
@@ -434,7 +434,7 @@ function scrollToIssues() {
         </v-alert>
 
         <template v-if="proxyModels">
-          <div class="d-flex flex-wrap ga-6 mb-2">
+          <div class="d-flex flex-wrap column-gap-6 row-gap-1 mb-2">
             <span
               >{{ t("dashboard.byDest.bound") }}
               <b>{{ fmt(proxyModels.total) }}</b></span
@@ -456,7 +456,7 @@ function scrollToIssues() {
             </span>
           </div>
 
-          <v-table :loading="proxyLoader.loading.value">
+          <v-table :loading="proxyLoader.loading.value" class="nowrap-head">
             <thead>
               <tr>
                 <th>{{ t("dashboard.byDest.model") }}</th>
@@ -571,7 +571,7 @@ function scrollToIssues() {
         >
       </div>
       <v-card>
-        <v-table>
+        <v-table class="nowrap-head">
           <thead>
             <tr>
               <th>{{ t("dashboard.dest.status") }}</th>
@@ -673,7 +673,7 @@ function scrollToIssues() {
           :class="`accent-left--${a.health === 'ERROR' ? 'error' : 'warning'}`"
         >
           <v-card-text>
-            <div class="d-flex align-center ga-2">
+            <div class="d-flex flex-wrap align-center ga-2">
               <span class="text-subtitle-1 font-weight-bold">{{
                 appLabel(a)
               }}</span>
@@ -686,7 +686,7 @@ function scrollToIssues() {
                 {{ a.health }}
               </v-chip>
             </div>
-            <div class="font-mono text-body-2 text-medium-emphasis">
+            <div class="font-mono text-body-2 text-medium-emphasis text-break">
               {{ a.appId }}
             </div>
             <div class="text-body-2">{{ a.healthNote || a.lastStatus }}</div>
@@ -704,22 +704,53 @@ function scrollToIssues() {
 <style scoped>
 .stats {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
   gap: 12px;
 }
+/* auto-fit stretches cards across the full width; min(…, 100%) keeps one column from overflowing narrow screens */
 .gens {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(380px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(380px, 100%), 1fr));
   gap: 12px;
 }
 .apps {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(300px, 100%), 1fr));
   gap: 12px;
 }
+.proxy-select {
+  max-width: 200px;
+}
+.stat-value {
+  font-size: 2.125rem;
+  line-height: 1.2;
+}
+.banner-text {
+  flex: 1 1 200px;
+  min-width: 0;
+}
+.nowrap-head :deep(th) {
+  white-space: nowrap;
+}
 @media (max-width: 600px) {
-  .gens {
-    grid-template-columns: 1fr;
+  /* Phones: stat cards two per row, more compact */
+  .stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+  .stats :deep(.v-card-text) {
+    padding: 12px;
+  }
+  .stat-value {
+    font-size: 1.6rem;
+  }
+  .gens,
+  .apps {
+    gap: 8px;
+  }
+  .proxy-select {
+    flex: 1 1 140px;
+    max-width: none;
   }
 }
 .gen-facts {
@@ -749,13 +780,12 @@ function scrollToIssues() {
 }
 .bar-col {
   width: 30%;
+  /* Keep the online bar visible when the table is squeezed on narrow screens */
+  min-width: 80px;
 }
 .bar-legend {
   line-height: 1.2;
   margin-top: 2px;
-}
-.proxy-select {
-  max-width: 200px;
 }
 .pct {
   min-width: 48px;

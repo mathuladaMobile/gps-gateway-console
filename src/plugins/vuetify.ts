@@ -69,6 +69,10 @@ export default createVuetify({
       background: "#FFFFFF",
     },
     VAlert: { rounded: "lg", variant: "tonal" },
+    // Sticky column headers everywhere; scroll height is capped in app.css
+    VTable: { fixedHeader: true },
+    VDataTable: { fixedHeader: true },
+    VDataTableServer: { fixedHeader: true },
     VTextField: { variant: "outlined", density: "comfortable", rounded: "lg" },
     VSelect: { variant: "outlined", density: "comfortable", rounded: "lg" },
     VAutocomplete: {

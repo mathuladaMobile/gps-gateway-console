@@ -354,6 +354,10 @@ const matrixRows = computed(() => {
   min-width: 200px;
   background: rgb(var(--v-theme-surface));
 }
+/* Top-left corner is sticky both ways; keep it above the sticky header row and column */
+.matrix th.sticky {
+  z-index: 3;
+}
 .cell-ok {
   color: rgb(var(--v-theme-success));
   background: rgba(var(--v-theme-success), 0.08);

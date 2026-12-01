@@ -46,7 +46,6 @@ watch(from, (f) => {
       :label="$t('common.from')"
       :min="min"
       :max="max"
-      :hint="fromHint"
       required
     />
   </v-col>
@@ -56,7 +55,6 @@ watch(from, (f) => {
       :label="$t('common.to')"
       :min="from"
       :max="toMax"
-      :hint="toHint"
       required
     />
   </v-col>

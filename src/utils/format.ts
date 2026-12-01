@@ -20,6 +20,12 @@ export function defaultRange(hours = 1): [string, string] {
   return [toInputDate(now.subtract(hours, 'hour')), toInputDate(now)]
 }
 
+/** Today's whole day: [00:00, 23:59]. */
+export function todayRange(): [string, string] {
+  const now = dayjs()
+  return [toInputDate(now.startOf('day')), toInputDate(now.endOf('day'))]
+}
+
 /** Earliest selectable date for a retention like '7D' or '6M'. */
 export function retentionMin(retention?: string) {
   const m = retention?.match(/^(\d+)([DM])$/)
