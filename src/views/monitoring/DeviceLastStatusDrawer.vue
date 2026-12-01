@@ -12,6 +12,7 @@ import { useLoader } from "@/composables/useLoader";
 import { formatDateTime, orDash } from "@/utils/format";
 import {
   agoText,
+  diffText,
   durationText,
   secondsSince,
   STATUS_COLOR,
@@ -61,27 +62,27 @@ const STATE_COLOR: Record<DestState, string> = {
   FAILED: "error",
 };
 
-// Lag = device recordTime − the recordTime last sent to that destination
+// Lag = device recordTime − the recordTime last sent to that destination.
+// Event destinations only get data when an event happens, so they never lag.
 const destinations = computed(() => {
   const deviceAt = dayjs(props.device?.recordTime);
   return (info.value?.proxy ?? []).map((p) => {
+    const isEvent = p.typeLocation?.toLowerCase() === "event";
     const sentAt = dayjs(p.recordTime);
     const lagSec =
-      deviceAt.isValid() && sentAt.isValid()
+      !isEvent && deviceAt.isValid() && sentAt.isValid()
         ? Math.max(0, deviceAt.diff(sentAt, "second"))
         : null;
+    const stale = lagSec != null && lagSec > props.staleSec;
     const ok =
       p.sentStatus === 1 || (p.sentStatus >= 200 && p.sentStatus < 300);
     const state: DestState =
-      p.sentStatus != null && !ok
-        ? "FAILED"
-        : lagSec != null && lagSec > props.staleSec
-          ? "STALE"
-          : "SENT";
+      p.sentStatus != null && !ok ? "FAILED" : stale ? "STALE" : "SENT";
     return {
       ...p,
+      isEvent,
       lagSec,
-      stale: lagSec != null && lagSec > props.staleSec,
+      stale,
       sentAgo: secondsSince(p.sentTime, props.now),
       state,
     };
@@ -90,7 +91,9 @@ const destinations = computed(() => {
 const sentCount = computed(
   () => destinations.value.filter((d) => d.state === "SENT").length,
 );
-const problemCount = computed(() => destinations.value.length - sentCount.value);
+const problemCount = computed(
+  () => destinations.value.length - sentCount.value,
+);
 
 const swipeText = computed(() => {
   const d = props.device;
@@ -100,6 +103,54 @@ const swipeText = computed(() => {
   );
   return `${kind} · ${formatDateTime(d.swipeTime)} (swipeType ${d.swipeType})`;
 });
+
+const subtitle = computed(() => {
+  const d = props.device;
+  if (!d) return "";
+  return [
+    [orDash(d.plateNo), d.provinceName].filter(Boolean).join(" "),
+    d.categoryId,
+    d.gpsModelName,
+    d.mId != null ? `mId ${d.mId}` : "",
+  ]
+    .filter(Boolean)
+    .join(" · ");
+});
+
+const statusText = computed(() => {
+  const d = props.device;
+  if (!d) return "";
+  const label = t(`lastStatus.status.${d.status}`);
+  const sec = secondsSince(d.recordTime, props.now);
+  return d.status === "NEVER" || sec == null
+    ? label
+    : `${label} · ${agoText(sec)}`;
+});
+
+// Gateway recordTime against the same device in MI / Provider
+const compareRows = computed(() => {
+  const d = props.device;
+  if (!d) return [];
+  return [
+    { system: "GPS Gateway", time: d.recordTime, diff: undefined },
+    { system: "MI", time: d.recordTimeMI, diff: d.diffMISec },
+    { system: "Provider", time: d.recordTimeProvider, diff: d.diffProviderSec },
+  ];
+});
+const off = (v: number | null | undefined) =>
+  v != null && Math.abs(v) > props.staleSec;
+// + = gateway behind (error), - = other system older (warning)
+const diffColor = (v: number) => (v > 0 ? "error" : "warning");
+
+/** driveInfo is JSON text; show it on one wrapping line */
+function prettyJson(v: string | null | undefined) {
+  if (!v) return "-";
+  try {
+    return JSON.stringify(JSON.parse(v), null, 1).replace(/\n\s*/g, " ");
+  } catch {
+    return v;
+  }
+}
 
 const hasPosition = computed(
   () => props.device?.latitude != null && props.device?.longitude != null,
@@ -139,7 +190,7 @@ const details = computed(() => {
     { label: t("lastStatus.col.swipe"), value: swipeText.value },
     {
       label: t("lastStatus.detail.driveInfo"),
-      value: orDash(d.driveInfo),
+      value: prettyJson(d.driveInfo),
       mono: true,
       wrap: true,
     },
@@ -169,21 +220,33 @@ const details = computed(() => {
       <div class="d-flex align-start ga-2 pa-4 pb-2">
         <div class="flex-grow-1">
           <div class="text-h6 font-mono">{{ device.serialNo }}</div>
-          <div class="text-body-2 text-medium-emphasis">
-            {{ orDash(device.plateNo) }} {{ device.provinceName ?? "" }} ·
-            {{ device.categoryId }} {{ device.gpsModelName }}
-          </div>
-          <div class="d-flex align-center ga-2 mt-2">
+          <div class="text-body-2 text-medium-emphasis">{{ subtitle }}</div>
+          <div class="d-flex flex-wrap align-center ga-2 mt-3">
             <v-chip
               size="small"
               variant="tonal"
               :color="STATUS_COLOR[device.status]"
+              class="font-weight-bold"
             >
-              {{ t(`lastStatus.status.${device.status}`) }}
+              {{ statusText }}
             </v-chip>
-            <span class="text-body-2 text-medium-emphasis">
-              recordTime {{ orDash(formatDateTime(device.recordTime)) }}
-            </span>
+            <v-chip
+              v-if="device.status !== 'NEVER'"
+              size="small"
+              variant="tonal"
+              :color="device.engineStatus ? 'success' : undefined"
+              class="font-weight-bold"
+            >
+              {{
+                t("lastStatus.detail.engine", {
+                  state: t(
+                    device.engineStatus
+                      ? "lastStatus.engine.on"
+                      : "lastStatus.engine.off",
+                  ),
+                })
+              }}
+            </v-chip>
           </div>
         </div>
         <v-btn
@@ -195,39 +258,88 @@ const details = computed(() => {
         />
       </div>
 
-      <div class="pa-4 pt-2 d-flex flex-column ga-4">
+      <div class="pa-4 pt-2 d-flex flex-column ga-5">
+        <section>
+          <div class="text-subtitle-2 font-weight-bold mb-2">
+            {{ t("lastStatus.detail.compare") }}
+          </div>
+          <v-table density="compact" class="dest border rounded">
+            <thead>
+              <tr>
+                <th>{{ t("lastStatus.detail.system") }}</th>
+                <th>recordTime</th>
+                <th>{{ t("lastStatus.detail.diffFromGateway") }}</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr v-for="r in compareRows" :key="r.system">
+                <td class="text-no-wrap">{{ r.system }}</td>
+                <td class="font-mono text-no-wrap">
+                  {{ orDash(formatDateTime(r.time)) }}
+                </td>
+                <td class="text-no-wrap">
+                  <span
+                    v-if="r.diff === undefined"
+                    class="text-body-2 text-medium-emphasis"
+                  >
+                    {{ t("lastStatus.detail.reference") }}
+                  </span>
+                  <v-chip
+                    v-else-if="off(r.diff)"
+                    size="small"
+                    variant="tonal"
+                    :color="diffColor(r.diff!)"
+                    class="font-mono font-weight-bold"
+                  >
+                    {{ diffText(r.diff) }}
+                  </v-chip>
+                  <span
+                    v-else
+                    class="font-mono"
+                    :class="
+                      r.diff == null ? 'text-medium-emphasis' : 'text-success'
+                    "
+                  >
+                    {{ diffText(r.diff) }}
+                  </span>
+                </td>
+              </tr>
+            </tbody>
+          </v-table>
+        </section>
+
         <section>
           <div class="d-flex align-center ga-2 mb-2">
-            <div class="text-subtitle-2">
+            <div class="text-subtitle-2 font-weight-bold">
               {{ t("lastStatus.detail.destinations") }}
             </div>
-            <template v-if="destinations.length">
-              <v-chip size="small" variant="tonal">
-                {{
-                  t("lastStatus.detail.sentOf", {
-                    n: sentCount,
-                    total: destinations.length,
-                  })
-                }}
-              </v-chip>
-              <v-chip
-                v-if="problemCount"
-                size="small"
-                variant="tonal"
-                color="error"
-              >
-                {{ t("lastStatus.detail.problems", { n: problemCount }) }}
-              </v-chip>
-            </template>
             <v-spacer />
             <v-btn
-              icon="mdi-refresh"
-              variant="text"
+              variant="outlined"
               size="small"
               :loading="loading"
-              :aria-label="t('lastStatus.reload')"
               @click="loadDestinations"
-            />
+            >
+              {{ t("lastStatus.reload") }}
+            </v-btn>
+          </div>
+          <div v-if="destinations.length" class="d-flex ga-2 mb-2">
+            <v-chip size="small" variant="tonal">
+              {{
+                t("lastStatus.detail.sentOf", {
+                  n: sentCount,
+                  total: destinations.length,
+                })
+              }}
+            </v-chip>
+            <v-chip
+              v-if="problemCount"
+              size="small"
+              variant="tonal"
+              color="error"
+            >
+              {{ t("lastStatus.detail.problems", { n: problemCount }) }}
+            </v-chip>
           </div>
 
           <v-alert
@@ -260,8 +372,14 @@ const details = computed(() => {
                 </td>
               </tr>
               <tr v-for="d in destinations" :key="`${d.proxyCode}-${d.tmId}`">
-                <td class="font-mono text-no-wrap">
-                  {{ d.proxyCode }} #{{ d.tmId }}
+                <td class="text-no-wrap">
+                  <div class="font-mono">{{ d.proxyCode }} #{{ d.tmId }}</div>
+                  <div
+                    v-if="d.typeLocation"
+                    class="text-caption text-medium-emphasis"
+                  >
+                    {{ d.typeLocation }}
+                  </div>
                 </td>
                 <td class="font-mono">
                   <div>{{ timeOnly(d.sentTime) }}</div>
@@ -282,10 +400,14 @@ const details = computed(() => {
                   >
                     {{ durationText(d.lagSec) }}
                   </v-chip>
+                  <span
+                    v-else-if="d.isEvent"
+                    class="text-body-2 text-medium-emphasis text-no-wrap"
+                  >
+                    {{ t("lastStatus.detail.byEvent") }}
+                  </span>
                   <span v-else class="text-body-2 text-success">
-                    {{
-                      d.lagSec == null ? "-" : t("lastStatus.detail.noLag")
-                    }}
+                    {{ d.lagSec == null ? "-" : t("lastStatus.detail.noLag") }}
                   </span>
                 </td>
                 <td>

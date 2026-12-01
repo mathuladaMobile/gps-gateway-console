@@ -1,5 +1,5 @@
 import dayjs from "dayjs";
-import type { DeviceLastStatus } from "@/api";
+import type { DeviceLastStatus, ProxyLastState } from "@/api";
 import { i18n } from "@/i18n";
 
 const t = i18n.global.t;
@@ -61,4 +61,72 @@ export function dateOnly(value: string | null | undefined) {
 export function diffText(v: number | null) {
   if (v == null) return "—";
   return (v > 0 ? "+" : v < 0 ? "-" : "") + durationText(v);
+}
+
+/** sentStatus for a failed proxy send */
+export const PROXY_SENT_FAILED = 2;
+
+export const PROXY_STATE_COLOR: Record<ProxyLastState, string> = {
+  SENT: "success",
+  PENDING: "warning",
+  LAG: "error",
+  FAILED: "error",
+  NEVER: "grey",
+};
+
+/** Date + time with milliseconds, "-" when empty or invalid */
+export function dateTimeMs(value: string | null | undefined) {
+  if (!value) return "-";
+  const d = dayjs(value);
+  return d.isValid() ? d.format("YYYY-MM-DD HH:mm:ss.SSS") : value;
+}
+
+/** Time with milliseconds, "-" when empty or invalid */
+export function timeMs(value: string | null | undefined) {
+  if (!value) return "-";
+  const d = dayjs(value);
+  return d.isValid() ? d.format("HH:mm:ss.SSS") : value;
+}
+
+/**
+ * Lag and state of one device × proxy line. status / lagSec come from the API
+ * when it sends them; otherwise worked out here.
+ * Lag = recordTime − sentTime (location only; event lines never lag).
+ */
+export function proxyLineState(
+  r: {
+    recordTime?: string | null;
+    sentTime?: string | null;
+    sentStatus?: number | null;
+    typeLocation?: string | null;
+    status?: ProxyLastState;
+    lagSec?: number | null;
+  },
+  lagMin: number,
+) {
+  const isEvent = r.typeLocation?.toLowerCase() === "event";
+  let lag: number | null = null;
+  if (!isEvent && r.sentTime) {
+    if (r.lagSec !== undefined) lag = r.lagSec;
+    else {
+      const rec = dayjs(r.recordTime);
+      const sent = dayjs(r.sentTime);
+      lag =
+        rec.isValid() && sent.isValid()
+          ? Math.max(0, rec.diff(sent, "second"))
+          : null;
+    }
+  }
+  const state: ProxyLastState =
+    r.status ??
+    (!r.sentTime
+      ? "NEVER"
+      : r.sentStatus === PROXY_SENT_FAILED
+        ? "FAILED"
+        : lag && lag >= lagMin * 60
+          ? "LAG"
+          : lag
+            ? "PENDING"
+            : "SENT");
+  return { isEvent, lag, state };
 }

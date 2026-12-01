@@ -1,0 +1,180 @@
+<script setup lang="ts">
+import dayjs from "dayjs";
+import { computed } from "vue";
+import { useI18n } from "vue-i18n";
+import { useDisplay } from "vuetify";
+import type { DLTHistoryResponse } from "@/api";
+import { orDash } from "@/utils/format";
+import { dateTimeMs } from "./lastStatus";
+import { DLT_STATUS, dltStatus } from "./dlt";
+
+const props = defineProps<{ row?: DLTHistoryResponse }>();
+const open = defineModel<boolean>({ default: false });
+
+const { t } = useI18n();
+const { smAndDown } = useDisplay();
+
+const status = computed(() => dltStatus(props.row?.sentStatus));
+
+/** Status chip: "Sent · 2026-11-11 10:50:35.391" */
+const statusText = computed(() => {
+  const r = props.row;
+  if (!r) return "";
+  const label =
+    status.value === "other"
+      ? String(r.sentStatus)
+      : t(`dltHistory.status.${status.value}`);
+  return r.sentTime ? `${label} · ${dateTimeMs(r.sentTime)}` : label;
+});
+
+const subtitle = computed(() => {
+  const r = props.row;
+  if (!r) return "";
+  return [
+    r.serialNo,
+    r.plateNo,
+    r.categoryId,
+    r.gpsModel,
+    r.mId != null ? `mId ${r.mId}` : "",
+    r.derivedId != null ? `derivedId ${r.derivedId}` : "",
+  ]
+    .filter(Boolean)
+    .join(" · ");
+});
+
+const hasPosition = computed(
+  () => props.row?.lat != null && props.row?.lon != null,
+);
+const mapsUrl = computed(
+  () => `https://www.google.com/maps?q=${props.row?.lat},${props.row?.lon}`,
+);
+
+/**
+ * utcTs / recvUtcTs stay in UTC. A value with Z or an offset is shifted back
+ * from local time; one without is already UTC wall time and is shown as is.
+ */
+function utcText(v: string | null | undefined) {
+  if (!v) return "-";
+  const d = dayjs(v);
+  if (!d.isValid()) return v;
+  const zoned = /(Z|[+-]\d{2}:?\d{2})$/i.test(v.trim());
+  return (zoned ? d.subtract(d.utcOffset(), "minute") : d).format(
+    "YYYY-MM-DD HH:mm:ss.SSS",
+  );
+}
+
+/** Values joined with " / ", each one "-" when empty */
+const join = (...v: unknown[]) => v.map((x) => orDash(x)).join(" / ");
+
+const details = computed(() => {
+  const r = props.row;
+  if (!r) return [];
+  return [
+    { label: t("dltHistory.detail.sentTime"), value: dateTimeMs(r.sentTime) },
+    { label: "sentStatus", value: orDash(r.sentStatus) },
+    { label: "receiveTime", value: dateTimeMs(r.receiveTime) },
+    {
+      label: "utcTs / recvUtcTs",
+      value: `${utcText(r.utcTs)} / ${utcText(r.recvUtcTs)}`,
+    },
+    { label: "typeLocation", value: orDash(r.typeLocation) },
+    { label: "unitId", value: orDash(r.unitId) },
+    { label: "driverId", value: orDash(r.driverId) },
+    { label: "license", value: orDash(r.license), plain: true },
+    {
+      label: "lat, lon, alt",
+      value: [r.lat, r.lon, r.alt].map((x) => orDash(x)).join(", "),
+    },
+    {
+      label: "speed / maxSpeed",
+      value: `${join(r.speed, r.maxSpeed)} km/h`,
+      plain: true,
+    },
+    { label: "course", value: orDash(r.course) },
+    { label: "engine / fix", value: join(r.engineStatus, r.fix) },
+    { label: "hdop / numSats", value: join(r.hdop, r.numSats) },
+    {
+      label: "gsm cell / loc / rssi",
+      value: join(r.gsmCell, r.gsmLoc, r.gsmRssi),
+    },
+    { label: "mileage", value: orDash(r.mileage) },
+    {
+      label: "extPower (status)",
+      value: `${orDash(r.extPower)} (${orDash(r.extPowerStatus)})`,
+    },
+    {
+      label: "acc / dec / overSpeed",
+      value: join(r.highAccCount, r.highDecCount, r.overSpeedCount),
+    },
+    { label: "jammer", value: orDash(r.jammer) },
+    { label: "tmId / proxy", value: join(r.tmId, r.proxyCode) },
+    { label: "createdAt", value: dateTimeMs(r.createdAt) },
+  ];
+});
+</script>
+
+<template>
+  <v-navigation-drawer
+    v-model="open"
+    location="right"
+    temporary
+    :width="smAndDown ? 360 : 560"
+  >
+    <template v-if="row">
+      <div class="d-flex align-start ga-2 pa-4 pb-2">
+        <div class="flex-grow-1">
+          <div class="text-h6">{{ dateTimeMs(row.recordTime) }}</div>
+          <div class="text-body-2 text-medium-emphasis">{{ subtitle }}</div>
+          <v-chip
+            size="small"
+            variant="tonal"
+            :color="DLT_STATUS[status].color"
+            class="font-weight-bold mt-3"
+          >
+            {{ statusText }}
+          </v-chip>
+        </div>
+        <v-btn
+          icon="mdi-close"
+          variant="text"
+          size="small"
+          :aria-label="t('common.close')"
+          @click="open = false"
+        />
+      </div>
+
+      <div class="pa-4 pt-2 d-flex flex-column ga-5">
+        <dl class="details">
+          <template v-for="d in details" :key="d.label">
+            <dt class="text-medium-emphasis">{{ d.label }}</dt>
+            <dd :class="{ 'font-mono': !d.plain }">{{ d.value }}</dd>
+          </template>
+        </dl>
+
+        <a
+          v-if="hasPosition"
+          :href="mapsUrl"
+          target="_blank"
+          rel="noopener"
+          class="text-primary text-body-2"
+        >
+          {{ t("dltHistory.detail.openMap") }} ↗
+        </a>
+      </div>
+    </template>
+  </v-navigation-drawer>
+</template>
+
+<style scoped>
+.details {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: 6px 24px;
+  margin: 0;
+}
+.details dd {
+  margin: 0;
+  min-width: 0;
+  word-break: break-all;
+}
+</style>

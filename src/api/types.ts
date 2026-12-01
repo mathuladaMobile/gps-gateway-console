@@ -308,6 +308,35 @@ export interface ProxyLastStatus {
   tlId: number;
   tmId: number;
   updatedAt: string;
+  provinceName?: string;
+  /** "location" | "event" */
+  typeLocation?: string;
+  /** Computed by the API; the page falls back to its own when missing */
+  status?: ProxyLastState;
+  /** recordTime − sentTime in seconds (location only), 0 when up to date */
+  lagSec?: number | null;
+}
+
+/**
+ * SENT = latest data sent · PENDING = behind < lagMinutes (next round) ·
+ * LAG = behind ≥ lagMinutes · FAILED = sentStatus 2 · NEVER = no sentTime
+ */
+export type ProxyLastState = "SENT" | "PENDING" | "LAG" | "FAILED" | "NEVER";
+
+export interface ProxyLastStatusSummary {
+  total: number;
+  sent: number;
+  pending: number;
+  lag: number;
+  failed: number;
+  never: number;
+  lagMinutes: number;
+}
+
+/** POST /device/proxy/laststatus */
+export interface ProxyLastStatusEnvelope {
+  data: ProxyLastStatus[];
+  summary?: ProxyLastStatusSummary;
 }
 
 export interface ProxyHistory {
@@ -353,6 +382,29 @@ export interface DLTHistoryRequest {
   mId: number;
   start: string;
   end: string;
+  page?: number;
+  /** default 50, max 2000 */
+  pageSize?: number;
+  /** recordTime order; default desc (newest first) */
+  order?: "asc" | "desc";
+}
+
+/** Counts over the whole searched range (not just the page) */
+export interface DLTHistorySummary {
+  /** sentStatus 1 */
+  sent?: number;
+  /** sentStatus 2 */
+  failed?: number;
+  /** sentStatus 0 */
+  notSent?: number;
+}
+
+export interface DLTHistoryPage extends Paged<DLTHistoryResponse> {
+  summary?: DLTHistorySummary;
+  /** false when the backend sent every row unpaged (older backends) */
+  serverPaged: boolean;
+  /** false when the response has no total (only count / page / pageSize) */
+  hasTotal: boolean;
 }
 
 export interface DLTHistoryResponse {
@@ -665,6 +717,8 @@ export interface ProxyLastResponse {
   sentStatus: number;
   sentTime: string;
   tmId: number;
+  /** "location" | "event" — event destinations only get data when an event happens */
+  typeLocation?: string;
 }
 
 export interface DeviceTransMonitorResponse {

@@ -169,11 +169,17 @@ export const deviceApi = {
       body,
     }),
 
-  proxyLastStatus: (body: T.ProxyLastStatusRequest) =>
-    getData<T.ProxyLastStatus[]>("/device/proxy/laststatus", {
-      method: "POST",
-      body,
-    }),
+  /** Rows plus summary counts; summary is missing on older backends. */
+  proxyLastStatus: async (
+    body: T.ProxyLastStatusRequest,
+  ): Promise<T.ProxyLastStatusEnvelope> => {
+    const res = await request<
+      T.APIResponse<T.ProxyLastStatus[]> & {
+        summary?: T.ProxyLastStatusSummary;
+      }
+    >("/device/proxy/laststatus", { method: "POST", body });
+    return { data: res?.data ?? [], summary: res?.summary };
+  },
   proxyHistoryInfo: () => getData<T.ProxyHistory>("/device/proxy/history"),
   proxyHistory: (body: T.ProxyHistoryRequest) =>
     getData<T.DeviceProxyHistoryResponse[]>("/device/proxy/history", {
@@ -182,11 +188,43 @@ export const deviceApi = {
     }),
 
   dltHistoryInfo: () => getData<T.DLTHistory>("/device/dlt/history"),
-  dltHistory: (body: T.DLTHistoryRequest) =>
-    getData<T.DLTHistoryResponse[]>("/device/dlt/history", {
-      method: "POST",
-      body,
-    }),
+  /**
+   * One page of DLT rows. Accepts { data: rows, count, page, pageSize, total?, summary? },
+   * { data: { items, total, ... } } or, from older backends, a plain array of every row.
+   */
+  dltHistory: async (body: T.DLTHistoryRequest): Promise<T.DLTHistoryPage> => {
+    type Body = Partial<T.Paged<T.DLTHistoryResponse>> & {
+      data?: T.DLTHistoryResponse[];
+      totalCount?: number;
+      totalRows?: number;
+      summary?: T.DLTHistorySummary;
+    };
+    const res = await request<
+      Omit<Body, "data"> & { data?: T.DLTHistoryResponse[] | Body }
+    >("/device/dlt/history", { method: "POST", body });
+    const inner: Body = res?.data && !Array.isArray(res.data) ? res.data : {};
+    const items =
+      (Array.isArray(res?.data) ? res.data : undefined) ??
+      inner.items ??
+      inner.data ??
+      res?.items ??
+      [];
+    const pick = (k: "total" | "totalCount" | "totalRows" | "page" | "pageSize") =>
+      inner[k] ?? res?.[k];
+    const total = pick("total") ?? pick("totalCount") ?? pick("totalRows");
+    const page = pick("page");
+    const pageSize = pick("pageSize");
+    return {
+      items,
+      total: total ?? items.length,
+      hasTotal: total != null,
+      page: page ?? body.page ?? 1,
+      pageSize: pageSize ?? body.pageSize ?? items.length,
+      summary: inner.summary ?? res?.summary,
+      // Paged when the backend says so; a bare array is every row at once
+      serverPaged: total != null || page != null || pageSize != null,
+    };
+  },
 
   transmissionInfo: () =>
     getData<T.TransMonitorInfo>("/device/transmission/monitoring"),

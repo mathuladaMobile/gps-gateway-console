@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { computed, onMounted, ref } from "vue";
+import { computed, onMounted, ref, watch } from "vue";
+import { useRoute } from "vue-router";
 import {
   deviceApi,
   type DestinationSelect,
@@ -39,6 +40,7 @@ const [from, to] = defaultRange(1).map((v) => ref(v));
 const items = ref<DeviceProxyHistoryResponse[]>([]);
 const { loading, error, run } = useLoader();
 const { t } = useI18n();
+const route = useRoute();
 
 const valid = computed(
   () =>
@@ -71,7 +73,28 @@ onMounted(async () => {
   const info = await run(deviceApi.proxyHistoryInfo);
   destinations.value = info?.destination ?? [];
   devices.value = info?.device ?? [];
+  applyQuery();
 });
+
+// Preselect from a link (?mId=&tmId=, e.g. from Proxy Last Status) and search.
+// The page is kept alive as a tab, so a later link to it is picked up too.
+function applyQuery() {
+  const { mId: qm, tmId: qt } = route.query;
+  if (typeof qm !== "string" || typeof qt !== "string") return;
+  const m = Number(qm);
+  const tm = Number(qt);
+  if (!devices.value.some((d) => d.mId === m)) return;
+  if (!destinations.value.some((d) => d.tmId === tm)) return;
+  mId.value = m;
+  tmId.value = tm;
+  if (valid.value) load();
+}
+watch(
+  () => [route.query.mId, route.query.tmId],
+  () => {
+    if (devices.value.length) applyQuery();
+  },
+);
 </script>
 
 <template>

@@ -100,9 +100,7 @@ const problemDests = computed(() =>
 const apps = computed(() => data.value?.apps ?? null);
 
 const devicesSub = computed(() =>
-  generators.value
-    .map((g) => `${g.categoryId} ${fmt(g.devices)}`)
-    .join(" · "),
+  generators.value.map((g) => `${g.categoryId} ${fmt(g.devices)}`).join(" · "),
 );
 
 const problemParts = computed(() => {
@@ -118,13 +116,13 @@ const problemParts = computed(() => {
     );
   if (s.alert) parts.push(t("dashboard.issues.alert", { n: s.alert }));
   if (s.wait) parts.push(t("dashboard.issues.wait", { n: s.wait }));
-  if (s.appProblems) parts.push(t("dashboard.issues.apps", { n: s.appProblems }));
+  if (s.appProblems)
+    parts.push(t("dashboard.issues.apps", { n: s.appProblems }));
   return parts.join(" · ");
 });
 
 const fmt = (n: number | null | undefined) => (n ?? 0).toLocaleString();
-const pct = (part: number, total: number) =>
-  total ? (part / total) * 100 : 0;
+const pct = (part: number, total: number) => (total ? (part / total) * 100 : 0);
 const pctText = (part: number, total: number) =>
   `${pct(part, total).toFixed(1)}%`;
 /** Online / Offline % rounded to 0.1 so the pair always adds up to exactly 100.0%. */
@@ -165,7 +163,9 @@ function scrollToIssues() {
       <p class="text-medium-emphasis mb-0">{{ t("dashboard.subtitle") }}</p>
       <v-spacer />
       <span class="text-body-2 text-medium-emphasis">
-        {{ t("dashboard.updatedAt", { time: loadedAt || "-", sec: REFRESH_SEC }) }}
+        {{
+          t("dashboard.updatedAt", { time: loadedAt || "-", sec: REFRESH_SEC })
+        }}
       </span>
       <v-btn
         variant="outlined"
@@ -255,7 +255,9 @@ function scrollToIssues() {
     <!-- Generators -->
     <div v-if="generators.length">
       <div class="mb-2">
-        <span class="text-subtitle-1 font-weight-bold">{{ t("dashboard.gen.title") }}</span>
+        <span class="text-subtitle-1 font-weight-bold">{{
+          t("dashboard.gen.title")
+        }}</span>
         <span class="text-body-2 text-medium-emphasis">
           · {{ t("dashboard.gen.rule", { min: onlineMin }) }}
         </span>
@@ -275,23 +277,37 @@ function scrollToIssues() {
               </span>
               <v-spacer />
               <v-chip size="small" variant="tonal" :color="genColor(g)">
-                {{ g.needAlert ? t("dashboard.gen.noData") : t("dashboard.gen.ok") }}
+                {{
+                  g.needAlert
+                    ? t("dashboard.gen.noData")
+                    : t("dashboard.gen.ok")
+                }}
               </v-chip>
             </div>
 
             <div class="gen-facts mb-3">
               <div>
-                <div class="text-caption text-medium-emphasis">{{ t("dashboard.gen.latest") }}</div>
+                <div class="text-caption text-medium-emphasis">
+                  {{ t("dashboard.gen.latest") }}
+                </div>
                 <div class="tabular">{{ timeOf(g.maxRecordTime) }}</div>
               </div>
               <div>
-                <div class="text-caption text-medium-emphasis">{{ t("dashboard.gen.ago") }}</div>
+                <div class="text-caption text-medium-emphasis">
+                  {{ t("dashboard.gen.ago") }}
+                </div>
                 <div :class="{ 'text-error font-weight-bold': g.needAlert }">
-                  {{ g.agoMinute == null ? "-" : t("dashboard.gen.minutes", { n: fmt(g.agoMinute) }) }}
+                  {{
+                    g.agoMinute == null
+                      ? "-"
+                      : t("dashboard.gen.minutes", { n: fmt(g.agoMinute) })
+                  }}
                 </div>
               </div>
               <div>
-                <div class="text-caption text-medium-emphasis">{{ t("dashboard.gen.devices") }}</div>
+                <div class="text-caption text-medium-emphasis">
+                  {{ t("dashboard.gen.devices") }}
+                </div>
                 <div class="tabular">{{ fmt(g.devices) }}</div>
               </div>
             </div>
@@ -306,18 +322,29 @@ function scrollToIssues() {
             />
             <div class="d-flex flex-wrap ga-4 text-body-2 mt-2 mb-4">
               <span>
-                <v-icon icon="mdi-circle" color="success" size="10" class="mr-1" />
+                <v-icon
+                  icon="mdi-circle"
+                  color="success"
+                  size="10"
+                  class="mr-1"
+                />
                 Online <b>{{ fmt(g.online) }}</b>
-                <span class="text-medium-emphasis">({{ splitPct(g.online, g.offline).online }})</span>
+                <span class="text-medium-emphasis"
+                  >({{ splitPct(g.online, g.offline).online }})</span
+                >
               </span>
               <span>
                 <v-icon icon="mdi-circle" color="grey" size="10" class="mr-1" />
                 Offline <b>{{ fmt(g.offline) }}</b>
-                <span class="text-medium-emphasis">({{ splitPct(g.online, g.offline).offline }})</span>
+                <span class="text-medium-emphasis"
+                  >({{ splitPct(g.online, g.offline).offline }})</span
+                >
               </span>
             </div>
 
-            <div class="text-caption text-medium-emphasis mb-1">{{ t("dashboard.gen.models") }}</div>
+            <div class="text-caption text-medium-emphasis mb-1">
+              {{ t("dashboard.gen.models") }}
+            </div>
             <v-table density="compact" class="mini-table">
               <thead>
                 <tr>
@@ -333,14 +360,21 @@ function scrollToIssues() {
                   <td class="text-no-wrap">{{ m.model }}</td>
                   <td class="text-end tabular text-no-wrap">
                     {{ fmt(m.total) }}
-                    <span class="text-medium-emphasis">({{ pctText(m.total, g.devices) }})</span>
+                    <span class="text-medium-emphasis"
+                      >({{ pctText(m.total, g.devices) }})</span
+                    >
                   </td>
-                  <td class="text-end tabular" :class="{ 'text-success': m.online }">
+                  <td
+                    class="text-end tabular"
+                    :class="{ 'text-success': m.online }"
+                  >
                     {{ fmt(m.online) }}
                   </td>
                   <td
                     class="text-end tabular"
-                    :class="{ 'text-error font-weight-bold': m.offline > m.online }"
+                    :class="{
+                      'text-error font-weight-bold': m.offline > m.online,
+                    }"
                   >
                     {{ fmt(m.offline) }}
                   </td>
@@ -360,10 +394,6 @@ function scrollToIssues() {
                       Online {{ splitPct(m.online, m.offline).online }} ·
                       Offline {{ splitPct(m.online, m.offline).offline }}
                     </v-tooltip>
-                    <div class="d-flex justify-space-between text-caption tabular bar-legend">
-                      <span class="text-success">{{ splitPct(m.online, m.offline).online }}</span>
-                      <span class="text-medium-emphasis">{{ splitPct(m.online, m.offline).offline }}</span>
-                    </div>
                   </td>
                 </tr>
               </tbody>
@@ -377,9 +407,13 @@ function scrollToIssues() {
     <v-card v-if="data">
       <v-card-text>
         <div class="d-flex flex-wrap align-center ga-3 mb-3">
-          <span class="text-subtitle-1 font-weight-bold">{{ t("dashboard.byDest.title") }}</span>
+          <span class="text-subtitle-1 font-weight-bold">{{
+            t("dashboard.byDest.title")
+          }}</span>
           <v-spacer />
-          <span class="text-body-2 text-medium-emphasis">{{ t("dashboard.byDest.proxy") }}</span>
+          <span class="text-body-2 text-medium-emphasis">{{
+            t("dashboard.byDest.proxy")
+          }}</span>
           <v-select
             v-model="proxyCode"
             :items="data.proxyCodes ?? []"
@@ -401,14 +435,24 @@ function scrollToIssues() {
 
         <template v-if="proxyModels">
           <div class="d-flex flex-wrap ga-6 mb-2">
-            <span>{{ t("dashboard.byDest.bound") }} <b>{{ fmt(proxyModels.total) }}</b></span>
+            <span
+              >{{ t("dashboard.byDest.bound") }}
+              <b>{{ fmt(proxyModels.total) }}</b></span
+            >
             <span class="text-success">
-              Online <b>{{ fmt(proxyModels.online) }}</b>
-              ({{ pctText(proxyModels.online, proxyModels.total) }})
+              Online <b>{{ fmt(proxyModels.online) }}</b> ({{
+                pctText(proxyModels.online, proxyModels.total)
+              }})
             </span>
-            <span>Offline <b>{{ fmt(proxyModels.offline) }}</b></span>
+            <span
+              >Offline <b>{{ fmt(proxyModels.offline) }}</b></span
+            >
             <span v-if="proxyModels.lines?.length" class="text-medium-emphasis">
-              {{ t("dashboard.byDest.lines", { lines: proxyModels.lines.join(", ") }) }}
+              {{
+                t("dashboard.byDest.lines", {
+                  lines: proxyModels.lines.join(", "),
+                })
+              }}
             </span>
           </div>
 
@@ -428,26 +472,45 @@ function scrollToIssues() {
                   {{ t("dashboard.byDest.noData") }}
                 </td>
               </tr>
-              <tr v-for="m in proxyModels.models" :key="`${m.categoryId}-${m.model}`">
+              <tr
+                v-for="m in proxyModels.models"
+                :key="`${m.categoryId}-${m.model}`"
+              >
                 <td class="font-weight-bold text-no-wrap">{{ m.model }}</td>
                 <td>{{ m.categoryId }}</td>
                 <td class="text-end tabular text-no-wrap">
                   {{ fmt(m.total) }}
-                  <span class="text-medium-emphasis">({{ pctText(m.total, proxyModels.total) }})</span>
+                  <span class="text-medium-emphasis"
+                    >({{ pctText(m.total, proxyModels.total) }})</span
+                  >
                 </td>
                 <td class="text-end tabular text-no-wrap">
-                  <span :class="{ 'text-success': m.online }">{{ fmt(m.online) }}</span>
-                  <span class="text-medium-emphasis"> ({{ splitPct(m.online, m.offline).online }})</span>
+                  <span :class="{ 'text-success': m.online }">{{
+                    fmt(m.online)
+                  }}</span>
+                  <span class="text-medium-emphasis">
+                    ({{ splitPct(m.online, m.offline).online }})</span
+                  >
                 </td>
                 <td class="text-end tabular text-no-wrap">
-                  <span :class="{ 'text-error font-weight-bold': m.offline > m.online }">{{ fmt(m.offline) }}</span>
-                  <span class="text-medium-emphasis"> ({{ splitPct(m.online, m.offline).offline }})</span>
+                  <span
+                    :class="{
+                      'text-error font-weight-bold': m.offline > m.online,
+                    }"
+                    >{{ fmt(m.offline) }}</span
+                  >
+                  <span class="text-medium-emphasis">
+                    ({{ splitPct(m.online, m.offline).offline }})</span
+                  >
                 </td>
               </tr>
             </tbody>
           </v-table>
         </template>
-        <v-progress-linear v-else-if="proxyLoader.loading.value" indeterminate />
+        <v-progress-linear
+          v-else-if="proxyLoader.loading.value"
+          indeterminate
+        />
 
         <p class="text-caption text-medium-emphasis mt-3 mb-0">
           {{ t("dashboard.byDest.footnote", { min: onlineMin }) }}
@@ -458,12 +521,23 @@ function scrollToIssues() {
     <!-- Destinations to check -->
     <div v-if="data" ref="issuesEl" class="scroll-target">
       <div class="d-flex flex-wrap align-center ga-2 mb-2">
-        <span class="text-subtitle-1 font-weight-bold">{{ t("dashboard.dest.title") }}</span>
+        <span class="text-subtitle-1 font-weight-bold">{{
+          t("dashboard.dest.title")
+        }}</span>
         <span class="text-body-2 text-medium-emphasis">
-          · {{ t("dashboard.dest.ofCount", { n: problemDests.length, total: destinations.length }) }}
+          ·
+          {{
+            t("dashboard.dest.ofCount", {
+              n: problemDests.length,
+              total: destinations.length,
+            })
+          }}
         </span>
         <v-spacer />
-        <router-link to="/system-monitor/proxy-system" class="text-body-2 text-medium-emphasis">
+        <router-link
+          to="/system-monitor/proxy-system"
+          class="text-body-2 text-medium-emphasis"
+        >
           {{ t("dashboard.dest.detail") }}
         </router-link>
       </div>
@@ -483,11 +557,19 @@ function scrollToIssues() {
         </v-chip>
       </div>
       <div class="d-flex flex-wrap ga-4 text-caption text-medium-emphasis mb-3">
-        <span><span class="text-error">● ALERT</span> {{ t("dashboard.dest.alertDesc") }}</span>
-        <span><span class="text-warning">● WAIT</span> {{ t("dashboard.dest.waitDesc") }}</span>
-        <span><span class="text-success">● OK</span> {{ t("dashboard.dest.okDesc") }}</span>
+        <span
+          ><span class="text-error">● ALERT</span>
+          {{ t("dashboard.dest.alertDesc") }}</span
+        >
+        <span
+          ><span class="text-warning">● WAIT</span>
+          {{ t("dashboard.dest.waitDesc") }}</span
+        >
+        <span
+          ><span class="text-success">● OK</span>
+          {{ t("dashboard.dest.okDesc") }}</span
+        >
       </div>
-
       <v-card>
         <v-table>
           <thead>
@@ -502,34 +584,56 @@ function scrollToIssues() {
           </thead>
           <tbody>
             <tr v-if="!problemDests.length">
-              <td colspan="6" class="text-center text-success">{{ t("dashboard.dest.allOk") }}</td>
+              <td colspan="6" class="text-center text-success">
+                {{ t("dashboard.dest.allOk") }}
+              </td>
             </tr>
-            <tr v-for="d in problemDests" :key="`${d.proxyCode}-${d.tmId}-${d.categoryId}`">
+            <tr
+              v-for="d in problemDests"
+              :key="`${d.proxyCode}-${d.tmId}-${d.categoryId}`"
+            >
               <td>
-                <v-chip size="small" variant="tonal" :color="STATUS_COLOR[d.alertStatus]">
+                <v-chip
+                  size="small"
+                  variant="tonal"
+                  :color="STATUS_COLOR[d.alertStatus]"
+                >
                   {{ d.alertStatus }}
                 </v-chip>
               </td>
               <td class="text-no-wrap">
                 <b>{{ d.proxyCode }}</b>
-                <span class="text-body-2 text-medium-emphasis ml-1">{{ d.tmType }}</span>
+                <span class="text-body-2 text-medium-emphasis ml-1">{{
+                  d.tmType
+                }}</span>
               </td>
               <td>{{ d.categoryId }}</td>
               <td class="text-end tabular">{{ fmt(d.vehicleCount) }}</td>
               <td class="text-no-wrap">
                 <template v-if="d.lastSuccessTime">
                   {{ shortDateTime(d.lastSuccessTime) }}
-                  <span v-if="d.successDiffM != null" class="text-caption text-medium-emphasis">
+                  <span
+                    v-if="d.successDiffM != null"
+                    class="text-caption text-medium-emphasis"
+                  >
                     ({{ agoText(d.successDiffM * 60) }})
                   </span>
                 </template>
-                <span v-else class="text-error">{{ t("dashboard.dest.never") }}</span>
+                <span v-else class="text-error">{{
+                  t("dashboard.dest.never")
+                }}</span>
               </td>
               <td
                 class="text-end tabular font-weight-bold"
-                :class="d.alertStatus === 'ALERT' ? 'text-error' : 'text-warning'"
+                :class="
+                  d.alertStatus === 'ALERT' ? 'text-error' : 'text-warning'
+                "
               >
-                {{ d.recordDiffM == null ? "-" : t("dashboard.gen.minutes", { n: fmt(d.recordDiffM) }) }}
+                {{
+                  d.recordDiffM == null
+                    ? "-"
+                    : t("dashboard.gen.minutes", { n: fmt(d.recordDiffM) })
+                }}
               </td>
             </tr>
           </tbody>
@@ -540,13 +644,24 @@ function scrollToIssues() {
     <!-- Apps with problems (SUPER_ADMIN / ADMIN only; null for other roles) -->
     <div v-if="apps">
       <div class="d-flex flex-wrap align-center ga-2 mb-2">
-        <span class="text-subtitle-1 font-weight-bold">{{ t("dashboard.apps.title") }}</span>
+        <span class="text-subtitle-1 font-weight-bold">{{
+          t("dashboard.apps.title")
+        }}</span>
         <v-chip size="x-small" color="primary" variant="tonal">ADMIN</v-chip>
         <span class="text-body-2 text-medium-emphasis">
-          · {{ t("dashboard.apps.ofCount", { n: apps.problems?.length ?? 0, total: apps.total }) }}
+          ·
+          {{
+            t("dashboard.apps.ofCount", {
+              n: apps.problems?.length ?? 0,
+              total: apps.total,
+            })
+          }}
         </span>
         <v-spacer />
-        <router-link to="/system-monitor/app-status" class="text-body-2 text-primary">
+        <router-link
+          to="/system-monitor/app-status"
+          class="text-body-2 text-primary"
+        >
           {{ t("dashboard.apps.link") }}
         </router-link>
       </div>
@@ -559,7 +674,9 @@ function scrollToIssues() {
         >
           <v-card-text>
             <div class="d-flex align-center ga-2">
-              <span class="text-subtitle-1 font-weight-bold">{{ appLabel(a) }}</span>
+              <span class="text-subtitle-1 font-weight-bold">{{
+                appLabel(a)
+              }}</span>
               <v-spacer />
               <v-chip
                 size="small"
@@ -569,14 +686,18 @@ function scrollToIssues() {
                 {{ a.health }}
               </v-chip>
             </div>
-            <div class="font-mono text-body-2 text-medium-emphasis">{{ a.appId }}</div>
+            <div class="font-mono text-body-2 text-medium-emphasis">
+              {{ a.appId }}
+            </div>
             <div class="text-body-2">{{ a.healthNote || a.lastStatus }}</div>
           </v-card-text>
         </v-card>
       </div>
     </div>
 
-    <p class="text-body-2 text-medium-emphasis mb-0">{{ t("dashboard.footnote") }}</p>
+    <p class="text-body-2 text-medium-emphasis mb-0">
+      {{ t("dashboard.footnote") }}
+    </p>
   </div>
 </template>
 
