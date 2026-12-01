@@ -1,0 +1,5 @@
+#!/bin/sh
+# Auto-bump the patch version on every commit
+[ -n "$SKIP_VERSION_BUMP" ] && exit 0
+node scripts/bump-version.mjs || exit 1
+git add package.json package-lock.json

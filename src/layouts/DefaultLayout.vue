@@ -14,6 +14,7 @@ const tabs = useTabsStore()
 const router = useRouter()
 const route = useRoute()
 const theme = useTheme()
+const appVersion = __APP_VERSION__
 const RAIL_KEY = 'gps-console-rail'
 const drawer = ref(true)
 // Icon-only sidebar by default; remembered per browser
@@ -58,7 +59,7 @@ async function logout() {
     <v-list-item
       prepend-icon="mdi-map-marker-radius"
       title="GPS Gateway Console"
-      subtitle="v1.0.0"
+      :subtitle="`v${appVersion}`"
       class="py-3"
     />
     <v-divider />
