@@ -20,6 +20,8 @@ export default createVuetify({
           secondary: "#4A5260",
           success: "#17663A",
           warning: "#B45309",
+          // Yellow, between nothing and warning (e.g. DLT receive delay 5–10 min)
+          caution: "#A16207",
           error: "#B42318",
           info: "#1D4ED8",
           background: "#F4F5F7",
@@ -44,6 +46,7 @@ export default createVuetify({
           secondary: "#A9B1BD",
           success: "#5CC48A",
           warning: "#F0A35B",
+          caution: "#E3C04B",
           error: "#F27A6E",
           info: "#7AA2F7",
           background: "#111418",

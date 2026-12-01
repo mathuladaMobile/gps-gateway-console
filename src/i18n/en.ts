@@ -815,7 +815,7 @@ export default {
     viewTitle: "View this row",
     page: "Page {page} of {pages} · {size} rows per page",
     footnote:
-      "Received / Sent to DLT show the gap from the data time · empty driver ID = no card swiped · status: sentStatus 0 = not sent · 1 = sent · 2 = failed · position / engine / signal / power are in the detail panel (click View)",
+      "Received / Sent to DLT show the gap from the data time · received 5–10 min late = yellow · 10–30 min = orange · over 30 min = red · empty driver ID = no card swiped · status: sentStatus 0 = not sent · 1 = sent · 2 = failed · position / engine / signal / power are in the detail panel (click View)",
     detail: {
       sentTime: "Sent to DLT (sentTime)",
       openMap: "Open position in Google Maps",

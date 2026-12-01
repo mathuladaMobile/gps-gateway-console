@@ -18,3 +18,14 @@ export function dltStatus(v: number | null | undefined): DltStatus {
 /** pageSize options; the API allows up to 2000 */
 export const DLT_PAGE_SIZES = [50, 100, 200, 500];
 export const DLT_MAX_PAGE_SIZE = 2000;
+
+/**
+ * Highlight for receiveTime − recordTime (seconds):
+ * 5–<10 min = yellow, 10–30 min = orange, > 30 min = red, under 5 min = none.
+ */
+export function receiveDelayColor(sec: number | null | undefined) {
+  if (sec == null || sec < 5 * 60) return undefined;
+  if (sec < 10 * 60) return "caution";
+  if (sec <= 30 * 60) return "warning";
+  return "error";
+}

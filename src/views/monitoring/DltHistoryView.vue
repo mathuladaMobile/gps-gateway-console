@@ -30,6 +30,7 @@ import {
   DLT_PAGE_SIZES,
   DLT_STATUS,
   dltStatus,
+  receiveDelayColor,
 } from "./dlt";
 import { dateOnly, diffText, timeMs } from "./lastStatus";
 
@@ -201,6 +202,14 @@ const line = computed(() => {
   const r = rows.value[0];
   return r?.proxyCode ? `${r.proxyCode} #${r.tmId}` : "";
 });
+
+/** receiveTime − recordTime in seconds; null when either time is missing */
+function receiveDelay(r: DLTHistoryResponse) {
+  if (!r.receiveTime || !r.recordTime) return null;
+  const a = dayjs(r.recordTime);
+  const b = dayjs(r.receiveTime);
+  return a.isValid() && b.isValid() ? b.diff(a, "millisecond") / 1000 : null;
+}
 
 /** "+2 s" from recordTime; "" when either time is missing */
 function sinceRecord(r: DLTHistoryResponse, value: string | null | undefined) {
@@ -483,7 +492,19 @@ watch(
         <template #item.receiveTime="{ item, value }">
           <template v-if="value">
             <div class="font-mono text-no-wrap">{{ timeMs(value) }}</div>
-            <div class="font-mono text-caption text-medium-emphasis text-no-wrap">
+            <v-chip
+              v-if="receiveDelayColor(receiveDelay(item))"
+              size="x-small"
+              variant="tonal"
+              :color="receiveDelayColor(receiveDelay(item))"
+              class="font-mono font-weight-bold mt-1"
+            >
+              {{ sinceRecord(item, value) }}
+            </v-chip>
+            <div
+              v-else
+              class="font-mono text-caption text-medium-emphasis text-no-wrap"
+            >
               {{ sinceRecord(item, value) }}
             </div>
           </template>
