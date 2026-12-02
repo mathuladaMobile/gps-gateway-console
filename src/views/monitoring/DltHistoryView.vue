@@ -33,6 +33,7 @@ import {
   DLT_STATUS,
   dltStatus,
   receiveDelayColor,
+  receiveDelayFill,
 } from "./dlt";
 import { dateOnly, diffText, timeMs } from "./lastStatus";
 
@@ -275,6 +276,11 @@ async function exportExcel() {
         rows,
       ),
       rows,
+      // Same receive-delay highlight as the table (5–10 / 10–30 / > 30 min)
+      {
+        rowColor: (r) =>
+          receiveDelayFill(receiveDelay(r as unknown as DLTHistoryResponse)),
+      },
     );
   } finally {
     exporting.value = false;

@@ -777,6 +777,38 @@ const th: typeof en = {
         "ลิงก์ส่ง mId / tmId ไปให้หน้าปลายทางเลือกไว้ให้ · สายอื่นของกล่อง = POST /device/transmission/monitoring {'{'} serialno: [serialNo] {'}'}",
     },
   },
+  providerView: {
+    subtitle:
+      "รายชื่อกล่องในระบบ provider (FE Lite / FE Pro) · ใช้เช็คว่ากล่องมีอยู่ฝั่ง provider ไหม และเปิดส่ง DLT / DIW ไว้หรือยัง",
+    card: {
+      all: "ทั้งหมด",
+      fel: "กล่อง FE Lite",
+      fep: "กล่อง FE Pro",
+      dlt: "เปิดส่ง DLT",
+      diw: "เปิดส่ง DIW",
+    },
+    search: "ค้นหา",
+    searchFel: "serialNumber / deviceID / ทะเบียน / เลขตัวถัง",
+    model: "รุ่น (equipmentType)",
+    allModels: "ทุกรุ่น",
+    reload: "โหลดใหม่",
+    showing: "แสดง {n} จาก {total} กล่อง",
+    clearFilters: "ล้างตัวกรอง",
+    col: {
+      model: "รุ่น",
+      plate: "ทะเบียน (DLT)",
+      chassis: "เลขตัวถัง",
+      dlt: "ส่ง DLT",
+      diw: "ส่ง DIW",
+    },
+    on: "เปิด",
+    off: "ปิด",
+    noData: "ไม่พบกล่องตามตัวกรองนี้",
+    fepNote: "FE Pro: API ส่งมาเฉพาะ serialNumber (จาก mst_Car_Management)",
+    page: "หน้า {page} · {size} กล่องต่อหน้า (แบ่งหน้าบนเว็บ)",
+    footnote:
+      "GET /provider = แท็บ (category) · POST /provider/device {'{'} categoryId {'}'} = รายชื่อกล่อง + summary (FEL: total / dltSend / diwSend · FEP: total) ใช้กับการ์ดด้านบน · โหลดทั้งหมด ค้นหา / กรอง / แบ่งหน้าบนเว็บ · FEL มี serialNumber, deviceID, accountID, equipmentType, dltPlateNo, chassisNo, dltSendData, diwSendData · FEP มีเฉพาะ serialNumber",
+  },
   transmission: {
     subtitle:
       "ดูกล่องทีละไม่เกิน 10 ตัว ว่าข้อมูลล่าสุดส่งไปถึงทุกปลายทางหรือยัง · ใช้ตอบลูกค้าว่า \"รถคันนี้ส่งข้อมูลไปที่ไหนแล้วบ้าง\"",

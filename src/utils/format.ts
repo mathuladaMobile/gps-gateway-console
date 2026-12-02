@@ -86,14 +86,28 @@ function excelCell(v: unknown) {
   return typeof v === 'object' ? JSON.stringify(v) : String(v)
 }
 
-export async function downloadExcel(filename: string, headers: { title: string; key: string }[], items: Record<string, unknown>[]) {
+export interface ExcelOptions<T> {
+  /** Fill color (#RRGGBB) for a whole row, e.g. to highlight delayed rows; undefined = no fill */
+  rowColor?: (item: T) => string | undefined
+}
+
+export async function downloadExcel<T extends Record<string, unknown>>(
+  filename: string,
+  headers: { title: string; key: string }[],
+  items: T[],
+  opts: ExcelOptions<T> = {},
+) {
   // Loaded on demand to keep the xlsx writer out of the main bundle
   const { default: writeExcelFile } = await import('write-excel-file/browser')
-  const rows = items.map((i) => headers.map((h) => excelCell(isDateKey(h.key) ? formatDateTime(i[h.key]) : i[h.key])))
+  const values = items.map((i) => headers.map((h) => excelCell(isDateKey(h.key) ? formatDateTime(i[h.key]) : i[h.key])))
+  const rows = values.map((r, n) => {
+    const fill = opts.rowColor?.(items[n])
+    return fill ? r.map((value) => ({ value, backgroundColor: fill })) : r
+  })
   const header = headers.map((h) => ({ value: h.title, fontWeight: 'bold' as const }))
   // Fit column widths to the longest value (min 10, max 60)
   const columns = headers.map((h, c) => ({
-    width: Math.min(60, rows.reduce((max, r) => Math.max(max, String(r[c]).length + 2), Math.max(10, h.title.length + 2))),
+    width: Math.min(60, values.reduce((max, r) => Math.max(max, String(r[c]).length + 2), Math.max(10, h.title.length + 2))),
   }))
   await writeExcelFile([header, ...rows], { sheet: 'Sheet1', columns, stickyRowsCount: 1 }).toFile(filename)
 }

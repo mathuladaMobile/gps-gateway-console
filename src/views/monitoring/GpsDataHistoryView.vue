@@ -31,6 +31,7 @@ import {
   typeColor,
   type GpsItem,
 } from "./gpsHistory";
+import { receiveDelayFill } from "./dlt";
 import { dateOnly, durationText, timeMs } from "./lastStatus";
 
 /** FEL rows have event_code + driver card (track1 / track2); FEP rows ClassNumberChar + track3 */
@@ -232,6 +233,8 @@ async function exportExcel() {
     `${menuItem.value?.name ?? "gps-data-history"}-${searched.value?.serialNumber ?? ""}-${dayjs().format("YYYYMMDD-HHmmss")}.xlsx`,
     exportColumns([], out),
     out,
+    // Receive delay highlight, same bands as DLT history (5–10 / 10–30 / > 30 min)
+    { rowColor: (r) => receiveDelayFill(receiveDelay(r)) },
   );
 }
 

@@ -25,6 +25,7 @@ import {
   todayRange,
 } from "@/utils/format";
 import { dateOnly, durationText, timeMs } from "./lastStatus";
+import { DELAY_FILL } from "./dlt";
 import ProxyHistoryDrawer from "./ProxyHistoryDrawer.vue";
 import {
   driverOf,
@@ -230,6 +231,13 @@ async function exportExcel() {
     `${menuItem.value?.name ?? "proxy-history"}-${device.value?.serialNo ?? applied.value?.mId}-${dayjs().format("YYYYMMDD-HHmmss")}.xlsx`,
     exportColumns([], out),
     out,
+    // Slow sends (over 30 s, status SLOW) in orange, like the ส่งช้า chip
+    {
+      rowColor: (r) =>
+        sendState(r as unknown as DeviceProxyHistoryResponse) === "slow"
+          ? DELAY_FILL.warning
+          : undefined,
+    },
   );
 }
 

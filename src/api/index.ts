@@ -237,11 +237,20 @@ export const deviceApi = {
 
 export const providerApi = {
   list: () => getData<T.CategoryResponse[]>("/provider"),
-  devices: (categoryId: string) =>
-    getData<(T.DeviceFELite | T.DeviceFEPro)[]>("/provider/device", {
-      method: "POST",
-      body: { categoryId },
-    }),
+  /** Devices of one provider + summary; data may be the list itself or { devices | items, summary } */
+  devices: async (categoryId: string): Promise<T.ProviderDevicesResult> => {
+    const res = await request<
+      T.APIResponse<T.ProviderDevice[] | T.ProviderDevicesData> & {
+        summary?: T.ProviderDeviceSummary;
+      }
+    >("/provider/device", { method: "POST", body: { categoryId } });
+    const d = res.data;
+    if (Array.isArray(d)) return { devices: d, summary: res.summary };
+    return {
+      devices: d?.devices ?? d?.items ?? [],
+      summary: d?.summary ?? res.summary,
+    };
+  },
   historyInfo: () =>
     request<T.APIResponse<T.Category[]>>("/provider/device/history"),
   history: (body: T.ProviderHistoryRequest) =>

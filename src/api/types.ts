@@ -139,6 +139,27 @@ export interface DeviceFEPro {
   serialNumber: string;
 }
 
+/** POST /provider/device row: FEL has every field, FEP only serialNumber */
+export type ProviderDevice = Partial<DeviceFELite> & { serialNumber: string };
+
+/** Counts over the whole provider (FEL: total / dltSend / diwSend · FEP: total) */
+export interface ProviderDeviceSummary {
+  total?: number;
+  dltSend?: number;
+  diwSend?: number;
+}
+
+export interface ProviderDevicesData {
+  devices?: ProviderDevice[];
+  items?: ProviderDevice[];
+  summary?: ProviderDeviceSummary;
+}
+
+export interface ProviderDevicesResult {
+  devices: ProviderDevice[];
+  summary?: ProviderDeviceSummary;
+}
+
 export interface Category {
   categoryId: string;
   categoryName: string;

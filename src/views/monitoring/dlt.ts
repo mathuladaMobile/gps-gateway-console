@@ -29,3 +29,16 @@ export function receiveDelayColor(sec: number | null | undefined) {
   if (sec <= 30 * 60) return "warning";
   return "error";
 }
+
+/** Excel row fills matching receiveDelayColor (yellow / orange / red) */
+export const DELAY_FILL: Record<string, string> = {
+  caution: "#FFF2CC",
+  warning: "#FCE4D6",
+  error: "#F8D7DA",
+};
+
+/** Excel fill for a receive delay in seconds; undefined under 5 min */
+export const receiveDelayFill = (sec: number | null | undefined) => {
+  const c = receiveDelayColor(sec);
+  return c ? DELAY_FILL[c] : undefined;
+};

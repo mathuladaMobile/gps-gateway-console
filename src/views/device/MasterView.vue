@@ -200,7 +200,10 @@ function openAdd() {
     providerPending.value[id] = true;
     providerApi
       .devices(id)
-      .then((list) => (providerDevices.value[id] = list))
+      .then(
+        (res) =>
+          (providerDevices.value[id] = res.devices as ProviderDevice[]),
+      )
       .catch(
         (e) =>
           (providerErrors.value[id] =

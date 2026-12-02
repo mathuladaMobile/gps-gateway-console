@@ -790,6 +790,38 @@ export default {
         "Links pass mId / tmId so the target page is preselected · other lines = POST /device/transmission/monitoring {'{'} serialno: [serialNo] {'}'}",
     },
   },
+  providerView: {
+    subtitle:
+      "Devices in the provider systems (FE Lite / FE Pro) · check whether a device exists on the provider side and whether DLT / DIW sending is on",
+    card: {
+      all: "All",
+      fel: "FE Lite devices",
+      fep: "FE Pro devices",
+      dlt: "DLT sending on",
+      diw: "DIW sending on",
+    },
+    search: "Search",
+    searchFel: "serialNumber / deviceID / plate / chassis no.",
+    model: "Model (equipmentType)",
+    allModels: "All models",
+    reload: "Reload",
+    showing: "Showing {n} of {total} devices",
+    clearFilters: "Clear filters",
+    col: {
+      model: "Model",
+      plate: "Plate (DLT)",
+      chassis: "Chassis no.",
+      dlt: "DLT",
+      diw: "DIW",
+    },
+    on: "On",
+    off: "Off",
+    noData: "No devices match these filters",
+    fepNote: "FE Pro: the API sends serialNumber only (from mst_Car_Management)",
+    page: "Page {page} · {size} devices per page (paged on the web)",
+    footnote:
+      "GET /provider = tabs (category) · POST /provider/device {'{'} categoryId {'}'} = device list + summary (FEL: total / dltSend / diwSend · FEP: total) for the cards above · everything is loaded once; search / filter / paging run on the web · FEL has serialNumber, deviceID, accountID, equipmentType, dltPlateNo, chassisNo, dltSendData, diwSendData · FEP has serialNumber only",
+  },
   transmission: {
     subtitle:
       "Check up to 10 devices at a time: has the latest data reached every destination? · answers \"where has this vehicle's data been sent?\"",
