@@ -790,6 +790,63 @@ export default {
         "Links pass mId / tmId so the target page is preselected · other lines = POST /device/transmission/monitoring {'{'} serialno: [serialNo] {'}'}",
     },
   },
+  gpsHistory: {
+    subtitle:
+      "Raw GPS data from the provider (FE Lite / FE Pro) for one device · kept for 6 months · up to 24 h per search",
+    category: "Type",
+    device: "Device (serialNumber)",
+    hint: "On open: GET /provider/device/history → tabs from category (deleted ones hidden) · FEL gives serialNumber / deviceID / equipmentType / dltPlateNo · FEP gives serialNumber only · PARTIAL_SUCCESS when FEL or FEP fails to load (errors[]) · Search: POST /provider/device/history {'{'} categoryId, serialNumber, equipmentType, start, end {'}'} · equipmentType is sent for FEL only (the selected device's) · FEP omits this key",
+    rows: "{n} rows",
+    fePro: "FE Pro",
+    allTypes: "All",
+    notSearched: "Select a type, device and range, then search",
+    expires: "expires {v}",
+    page: "Whole range shown (up to {hours} h) · {size} rows per page on the web",
+    raw: "Raw data (item)",
+    col: {
+      type: "Type / event_code",
+      typeShort: "Type",
+      typeFep: "Type / ClassNumberChar",
+      card: "Card (track3)",
+      position: "Position",
+      speed: "Speed",
+      engine: "Engine",
+      mileage: "Mileage",
+      driver: "Driver (track1 / track2)",
+      delay: "Receive delay",
+    },
+    footnote:
+      "FEL: items = FELHistoryItem (has event_code and driver card data track1/track2) · FEP: items = FEPHistoryItem (track3 · ClassNumberChar are in \"View\") · Receive delay = receiveTime − recordTime",
+  },
+  proxyHistory: {
+    subtitle:
+      "Send history of one device to a destination · kept for 7 days · check when each point was sent, how late, and what the destination replied",
+    device: "Device",
+    destination: "Destination (tmId)",
+    hint: "POST /device/proxy/history {'{'} mId, tmId, start, end {'}'} (all required · range up to 24 h) · format yyyy-MM-dd HH:mm:ss · options from GET /device/proxy/history (every device, deleted ones included · tmIds = lines currently sending) · accepts ?mId=&tmId= from links on other pages",
+    card: {
+      all: "All",
+      allSub: "points in range",
+      avg: "avg {t}",
+      slowSub: "took over {n} s",
+      notSentSub: "no sentTime yet",
+    },
+    state: { sent: "Sent", slow: "Slow", failed: "Failed", notSent: "Not sent" },
+    detail: { driver: "Driver sent (driverId)", locationJson: "Data sent (locationJson)", reply: "Reply (sentMsgReply)" },
+    showing: "Showing {n} of {total}",
+    notSearched: "Select a device, destination and range, then search",
+    page: "Page {page} · {size} per page",
+    col: {
+      destination: "Destination",
+      type: "Data type",
+      driver: "Driver (driverId)",
+      receiveTime: "Received",
+      sentTime: "Sent",
+      delay: "Took",
+    },
+    footnote:
+      "status / delaySec / summary / driverId come from the API · driverId = the driver id actually sent to the destination (from locationJson · ACC = driver_dlt_id · SCCC = driver_dlt_id1 · NYT = driver · none for TTT / TDEM) · Took = sentTime − recordTime · over 30 s = Slow · newest first · still viewable after sending is turned off or the device is deleted",
+  },
   dltHistory: {
     subtitle:
       "GPS data sent to the Department of Land Transport (DLT) for one device · kept for 6 months · paged by the API",

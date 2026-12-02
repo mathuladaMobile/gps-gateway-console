@@ -370,7 +370,14 @@ export interface DeviceProxyHistoryResponse {
   serialNo: string;
   tl_Id: number;
   tmId: number;
+  tmType?: string;
   typeLocation: string;
+  /** SENT / SLOW / FAILED / PENDING; worked out on the page when missing */
+  status?: string | null;
+  /** sentTime − recordTime in seconds */
+  delaySec?: number | null;
+  /** Driver id actually sent to the destination (from locationJson) */
+  driverId?: string | null;
 }
 
 export interface DLTHistory {

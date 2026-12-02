@@ -3,7 +3,7 @@ import dayjs from "dayjs";
 import { computed, watch } from "vue";
 import { useI18n } from "vue-i18n";
 import DateTimePicker from "@/components/DateTimePicker.vue";
-import { DATE_TIME_FORMAT, toInputDate } from "@/utils/format";
+import { INPUT_DISPLAY_FORMAT, toInputDate } from "@/utils/format";
 
 const from = defineModel<string>("from", { required: true });
 const to = defineModel<string>("to", { required: true });
@@ -20,7 +20,7 @@ const toMax = computed(() => {
 
 // Recommendations under the fields: the allowed bounds of each input
 const { t } = useI18n();
-const fmt = (v: string) => dayjs(v).format(DATE_TIME_FORMAT);
+const fmt = (v: string) => dayjs(v).format(INPUT_DISPLAY_FORMAT);
 const fromHint = computed(() =>
   props.min ? t("common.fromHint", { date: fmt(props.min) }) : undefined,
 );

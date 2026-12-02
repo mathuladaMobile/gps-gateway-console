@@ -777,6 +777,63 @@ const th: typeof en = {
         "ลิงก์ส่ง mId / tmId ไปให้หน้าปลายทางเลือกไว้ให้ · สายอื่นของกล่อง = POST /device/transmission/monitoring {'{'} serialno: [serialNo] {'}'}",
     },
   },
+  gpsHistory: {
+    subtitle:
+      "ข้อมูล GPS ดิบจาก provider (FE Lite / FE Pro) ของกล่อง 1 ตัว · เก็บย้อนหลัง 6 เดือน · ค้นได้ครั้งละไม่เกิน 24 ชม.",
+    category: "ประเภท",
+    device: "กล่อง (serialNumber)",
+    hint: "เปิดหน้า: GET /provider/device/history → แท็บจาก category (ไม่แสดงที่ deleted) · FEL ได้ serialNumber / deviceID / equipmentType / dltPlateNo · FEP ได้แค่ serialNumber · PARTIAL_SUCCESS เมื่อ FEL หรือ FEP โหลดไม่ได้ (errors[]) · ค้นหา: POST /provider/device/history {'{'} categoryId, serialNumber, equipmentType, start, end {'}'} · equipmentType ส่งเฉพาะ FEL (ของกล่องที่เลือก) · FEP ไม่ส่ง key นี้",
+    rows: "{n} แถว",
+    fePro: "FE Pro",
+    allTypes: "ทั้งหมด",
+    notSearched: "เลือกประเภท กล่อง และช่วงเวลา แล้วกดค้นหา",
+    expires: "หมดอายุ {v}",
+    page: "แสดงทั้งหมดในช่วงเวลา (ไม่เกิน {hours} ชม.) · แบ่งหน้าบนเว็บ {size} แถว",
+    raw: "ข้อมูลดิบ (item)",
+    col: {
+      type: "ประเภท / event_code",
+      typeShort: "ประเภท",
+      typeFep: "ประเภท / ClassNumberChar",
+      card: "บัตร (track3)",
+      position: "ตำแหน่ง",
+      speed: "ความเร็ว",
+      engine: "เครื่องยนต์",
+      mileage: "ไมล์",
+      driver: "คนขับ (track1 / track2)",
+      delay: "ดีเลย์รับเข้า",
+    },
+    footnote:
+      "FEL: items = FELHistoryItem (มี event_code, ข้อมูลบัตรคนขับ track1/track2) · FEP: items = FEPHistoryItem (track3 · ClassNumberChar ดูใน \"ดู\") · ดีเลย์รับเข้า = receiveTime − recordTime",
+  },
+  proxyHistory: {
+    subtitle:
+      "ประวัติการส่งข้อมูลของกล่อง 1 ตัวไปยังปลายทาง · เก็บย้อนหลัง 7 วัน · ใช้ตรวจว่าแต่ละจุดส่งเมื่อไร ช้าแค่ไหน ปลายทางตอบอะไร",
+    device: "กล่อง",
+    destination: "ปลายทาง (tmId)",
+    hint: "POST /device/proxy/history {'{'} mId, tmId, start, end {'}'} (บังคับทุกตัว · ช่วงเวลาไม่เกิน 24 ชม.) · รูปแบบ yyyy-MM-dd HH:mm:ss · ตัวเลือกจาก GET /device/proxy/history (กล่องทุกตัวรวมที่ลบแล้ว · tmIds = สายที่เปิดส่งอยู่) · รับ ?mId=&tmId= จากลิงก์หน้าอื่นได้",
+    card: {
+      all: "ทั้งหมด",
+      allSub: "จุดในช่วงเวลา",
+      avg: "เฉลี่ย {t}",
+      slowSub: "ใช้เวลาเกิน {n} วิ",
+      notSentSub: "ยังไม่มี sentTime",
+    },
+    state: { sent: "ส่งแล้ว", slow: "ส่งช้า", failed: "ส่งไม่สำเร็จ", notSent: "ยังไม่ส่ง" },
+    detail: { driver: "คนขับที่ส่ง (driverId)", locationJson: "ข้อมูลที่ส่ง (locationJson)", reply: "ตอบกลับ (sentMsgReply)" },
+    showing: "แสดง {n} จาก {total} รายการ",
+    notSearched: "เลือกกล่อง ปลายทาง และช่วงเวลา แล้วกดค้นหา",
+    page: "หน้า {page} · {size} รายการต่อหน้า",
+    col: {
+      destination: "ปลายทาง",
+      type: "ประเภทข้อมูล",
+      driver: "คนขับ (driverId)",
+      receiveTime: "รับเข้า",
+      sentTime: "ส่งเมื่อ",
+      delay: "ใช้เวลา",
+    },
+    footnote:
+      "status / delaySec / summary / driverId มาจาก API · driverId = รหัสคนขับที่ส่งไปปลายทางจริง (จาก locationJson · ACC = driver_dlt_id · SCCC = driver_dlt_id1 · NYT = driver · TTT / TDEM ไม่มี) · ใช้เวลา = sentTime − recordTime · เกิน 30 วิ = ส่งช้า (SLOW) · เรียงใหม่สุดก่อน · ดูได้แม้ปิดส่งหรือลบกล่องแล้ว",
+  },
   dltHistory: {
     subtitle:
       "ข้อมูล GPS ที่ส่งกรมการขนส่งทางบก (DLT) ของกล่อง 1 ตัว · เก็บย้อนหลัง 6 เดือน · แบ่งหน้าที่ API",

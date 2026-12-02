@@ -1,6 +1,9 @@
 import dayjs, { type Dayjs } from 'dayjs'
 
-export const DATE_TIME_FORMAT = 'DD/MM/YYYY HH:mm'
+/** Display format for API date/time values (tables, drawers, Excel export). */
+export const DATE_TIME_FORMAT = 'YYYY-MM-DD HH:mm:ss.SSS'
+/** Display format for minute-precision datetime-local inputs (range hints). */
+export const INPUT_DISPLAY_FORMAT = 'YYYY-MM-DD HH:mm'
 const INPUT_FORMAT = 'YYYY-MM-DDTHH:mm'
 const API_FORMAT = 'YYYY-MM-DD HH:mm:ss'
 
