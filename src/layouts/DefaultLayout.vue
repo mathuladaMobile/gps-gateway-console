@@ -55,7 +55,8 @@ async function logout() {
 </script>
 
 <template>
-  <v-navigation-drawer v-model="drawer" :rail="rail" width="280">
+  <!-- No browser right-click menu on the sidebar (no "open in new tab"); pages open as in-app tabs -->
+  <v-navigation-drawer v-model="drawer" :rail="rail" width="280" @contextmenu.prevent>
     <v-list-item
       prepend-icon="mdi-map-marker-radius"
       title="GPS Gateway Console"
