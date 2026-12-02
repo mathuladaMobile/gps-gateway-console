@@ -728,6 +728,17 @@ export interface ProxyLastResponse {
   typeLocation?: string;
 }
 
+/** One destination line in POST /device/transmission/monitoring */
+export interface TransProxyLine extends ProxyLastResponse {
+  proxyName?: string;
+  /** location / event / send_card ... */
+  tmType?: string;
+  /** SENT / WAIT / LAG / FAIL / NEVER (same rules as Proxy last status) */
+  status?: string;
+  /** recordTime − sentTime in seconds; location lines only */
+  lagSec?: number | null;
+}
+
 export interface DeviceTransMonitorResponse {
   GPSModelName: string | null;
   driveInfo: string | null;
@@ -736,7 +747,7 @@ export interface DeviceTransMonitorResponse {
   mId: number | null;
   plateNo: string | null;
   provinceName: string | null;
-  proxy: ProxyLastResponse[] | null;
+  proxy: TransProxyLine[] | null;
   recordTime: string | null;
   serialNo: string;
   swipeTime: string | null;

@@ -5,6 +5,7 @@ import { useDisplay } from "vuetify";
 import {
   deviceApi,
   type DeviceTransMonitorResponse,
+  type ProxyLastResponse,
   type ProxyLastState,
   type ProxyLastStatus,
 } from "@/api";
@@ -66,7 +67,7 @@ const lines = computed(() =>
     .sort((a, b) => a.proxyCode.localeCompare(b.proxyCode) || a.tmId - b.tmId)
     .map((p) => ({
       ...p,
-      ...proxyLineState(p, props.lagMin),
+      ...proxyLineState(p as ProxyLastResponse, props.lagMin),
       current: p.tmId === props.row?.tmId,
       sentAgo: secondsSince(p.sentTime, props.now),
     })),
