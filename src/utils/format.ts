@@ -62,6 +62,21 @@ export function headersFrom(items: Record<string, unknown>[]) {
   return Object.keys(items[0] ?? {}).map((key) => ({ title: key, key }))
 }
 
+/**
+ * Excel columns for every field the API sends: the known columns first (with
+ * their titles), then any other field, titled by its key, in the order it first appears.
+ */
+export function exportColumns(known: { title: string; key: string }[], items: Record<string, unknown>[]) {
+  const keys = new Set<string>()
+  for (const r of items) for (const k of Object.keys(r)) keys.add(k)
+  const present = known.filter((h) => keys.has(h.key))
+  const presentKeys = new Set(present.map((h) => h.key))
+  return [
+    ...present,
+    ...[...keys].filter((k) => !presentKeys.has(k)).map((k) => ({ title: k, key: k })),
+  ]
+}
+
 function excelCell(v: unknown) {
   if (v == null) return ''
   if (typeof v === 'number' || typeof v === 'boolean') return v

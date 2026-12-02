@@ -19,6 +19,7 @@ import {
   defaultRange,
   todayRange,
   downloadExcel,
+  exportColumns,
   MAX_RANGE_HOURS,
   orDash,
   rangeHours,
@@ -236,23 +237,6 @@ const rowProps = ({ item }: { item: DLTHistoryResponse }) => ({
 /** Safety stop for the export loop (2,000 × 500 = 1,000,000 rows) */
 const MAX_EXPORT_PAGES = 500;
 
-/**
- * Every field the API sends: the known columns first (with their titles),
- * then any other field in the order it first appears.
- */
-function exportColumns(rows: Record<string, unknown>[]) {
-  const keys = new Set<string>();
-  for (const r of rows) for (const k of Object.keys(r)) keys.add(k);
-  const known = exportHeaders.filter((h) => keys.has(h.key));
-  const knownKeys = new Set(known.map((h) => h.key));
-  return [
-    ...known.map((h) => ({ ...h, title: tr(h.title) })),
-    ...[...keys]
-      .filter((k) => !knownKeys.has(k))
-      .map((k) => ({ title: k, key: k })),
-  ];
-}
-
 // ---- Export the whole range, oldest first: order asc, pageSize 2000, page by
 // page until total is reached or a page comes back short (no total in the response)
 const exporting = ref(false);
@@ -286,7 +270,10 @@ async function exportExcel() {
     const rows = all as unknown as Record<string, unknown>[];
     await downloadExcel(
       `${menuItem.value?.name ?? "dlt-history"}-${device.value?.serialNo ?? f.mId}-${dayjs().format("YYYYMMDD-HHmmss")}.xlsx`,
-      exportColumns(rows),
+      exportColumns(
+        exportHeaders.map((h) => ({ ...h, title: tr(h.title) })),
+        rows,
+      ),
       rows,
     );
   } finally {

@@ -19,7 +19,7 @@ import {
 import { useLoader } from "@/composables/useLoader";
 import { usePermission } from "@/composables/usePermission";
 import { tr } from "@/i18n";
-import { downloadExcel, orDash } from "@/utils/format";
+import { downloadExcel, exportColumns, orDash } from "@/utils/format";
 import DeviceLastStatusDrawer from "./DeviceLastStatusDrawer.vue";
 import {
   agoText,
@@ -308,13 +308,18 @@ async function exportExcel() {
   const stamp = dayjs().format("YYYYMMDD-HHmmss");
   exporting.value = true;
   try {
+    // Every field the API sends: the known columns first, then the rest by key
+    const items = shown.value.map((r) => ({
+      ...r,
+      status: t(`lastStatus.status.${r.status}`),
+    })) as unknown as Record<string, unknown>[];
     await downloadExcel(
       `${menuItem.value?.name ?? "device-last-status"}-${stamp}.xlsx`,
-      exportHeaders.map((h) => ({ ...h, title: tr(h.title) })),
-      shown.value.map((r) => ({
-        ...r,
-        status: t(`lastStatus.status.${r.status}`),
-      })),
+      exportColumns(
+        exportHeaders.map((h) => ({ ...h, title: tr(h.title) })),
+        items,
+      ),
+      items,
     );
   } finally {
     exporting.value = false;
