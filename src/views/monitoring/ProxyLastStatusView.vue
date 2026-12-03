@@ -76,6 +76,8 @@ const raw = ref<ProxyLastStatus[]>([]);
 const summary = ref<ProxyLastStatusSummary>();
 const loadedAt = ref("");
 const q = ref("");
+const category = ref("ALL");
+const model = ref<string | null>(null);
 const stat = ref<StatFilter>("ALL");
 const page = ref(1);
 
@@ -87,6 +89,14 @@ const dateOnly = (v: string | null | undefined) => {
   const d = dayjs(v);
   return v && d.isValid() ? d.format("YYYY-MM-DD") : "-";
 };
+
+/** tmType of the line (from the row, else the selected destination), plus typeLocation when it differs */
+const lineTypes = (r: { tmType?: string; typeLocation?: string }) =>
+  [
+    ...new Set(
+      [r.tmType || destination.value?.tmType, r.typeLocation].filter(Boolean),
+    ),
+  ].join(" · ");
 
 // Grouped by proxyCode, then line (the API does not sort)
 const destinationItems = computed(() =>
@@ -177,31 +187,56 @@ function openRow(r: Row) {
   drawer.value = true;
 }
 
+const categories = computed(() =>
+  [...new Set(rows.value.map((r) => r.categoryId).filter(Boolean))].sort(),
+);
+// Models offered for the chosen category only
+const models = computed(() =>
+  [
+    ...new Set(
+      rows.value
+        .filter(
+          (r) => category.value === "ALL" || r.categoryId === category.value,
+        )
+        .map((r) => r.gpsModelName)
+        .filter(Boolean),
+    ),
+  ].sort(),
+);
+watch(models, (list) => {
+  if (model.value && !list.includes(model.value)) model.value = null;
+});
+
 const query = computed(() => (q.value ?? "").trim().toLowerCase());
-// Rows matching the search; the stat cards count these
+const filtered = computed(
+  () => !!query.value || category.value !== "ALL" || !!model.value,
+);
+// Rows matching search / category / model; the stat cards count these
 const base = computed(() =>
-  query.value
-    ? rows.value.filter((r) =>
-        [r.serialNo, r.plateNo].some((v) =>
+  rows.value.filter(
+    (r) =>
+      (category.value === "ALL" || r.categoryId === category.value) &&
+      (!model.value || r.gpsModelName === model.value) &&
+      (!query.value ||
+        [r.serialNo, r.plateNo, r.customerName].some((v) =>
           v?.toLowerCase().includes(query.value),
-        ),
-      )
-    : rows.value,
+        )),
+  ),
 );
 const shown = computed(() =>
   stat.value === "ALL"
     ? base.value
     : base.value.filter((r) => r.state === stat.value),
 );
-watch([q, stat], () => (page.value = 1));
+watch([q, category, model, stat], () => (page.value = 1));
 const pageCount = computed(() =>
   Math.max(1, Math.ceil(shown.value.length / PAGE_SIZE)),
 );
 
-// Counts come from the API summary; while searching they are counted here
+// Counts come from the API summary; with filters they are counted here
 const counts = computed(() => {
   // Any field the API leaves out is counted here instead
-  const s = query.value ? undefined : summary.value;
+  const s = filtered.value ? undefined : summary.value;
   const by = (st: ProxyLastState) =>
     base.value.filter((r) => r.state === st).length;
   return {
@@ -342,6 +377,56 @@ async function exportExcel() {
     </div>
 
     <v-card>
+      <v-card-text>
+        <v-row dense align="end">
+          <v-col cols="12" md="5">
+            <div class="text-body-2 mb-1">{{ t("lastStatus.search") }}</div>
+            <v-text-field
+              v-model="q"
+              :placeholder="t('lastStatus.searchPlaceholder')"
+              prepend-inner-icon="mdi-magnify"
+              density="compact"
+              clearable
+              hide-details
+            />
+          </v-col>
+          <v-col cols="12" sm="auto">
+            <div class="text-body-2 mb-1">{{ t("lastStatus.category") }}</div>
+            <v-btn-toggle
+              v-model="category"
+              mandatory
+              class="segmented"
+              :aria-label="t('lastStatus.category')"
+            >
+              <v-btn value="ALL" variant="text">{{
+                t("lastStatus.allCategories")
+              }}</v-btn>
+              <v-btn
+                v-for="c in categories"
+                :key="c"
+                :value="c"
+                variant="text"
+                >{{ c }}</v-btn
+              >
+            </v-btn-toggle>
+          </v-col>
+          <v-col cols="12" sm>
+            <div class="text-body-2 mb-1">{{ t("lastStatus.gpsModel") }}</div>
+            <v-select
+              v-model="model"
+              :items="[
+                { title: t('lastStatus.allModels'), value: null },
+                ...models.map((m) => ({ title: m, value: m })),
+              ]"
+              density="compact"
+              hide-details
+            />
+          </v-col>
+        </v-row>
+      </v-card-text>
+    </v-card>
+
+    <v-card>
       <v-card-text class="d-flex flex-wrap align-center ga-3">
         <div class="text-body-2">
           <i18n-t keypath="proxyLastStatus.info" scope="global">
@@ -351,15 +436,6 @@ async function exportExcel() {
             <template #total>{{ counts.ALL.toLocaleString() }}</template>
           </i18n-t>
         </div>
-        <v-text-field
-          v-model="q"
-          :placeholder="t('proxyLastStatus.searchPlaceholder')"
-          prepend-inner-icon="mdi-magnify"
-          density="compact"
-          clearable
-          hide-details
-          class="search"
-        />
         <v-spacer />
         <v-btn
           v-if="can('export')"
@@ -404,11 +480,8 @@ async function exportExcel() {
           <div class="font-mono text-no-wrap">
             {{ item.proxyCode }} #{{ item.tmId }}
           </div>
-          <div
-            v-if="item.typeLocation"
-            class="text-caption text-medium-emphasis"
-          >
-            {{ item.typeLocation }}
+          <div v-if="lineTypes(item)" class="text-caption text-medium-emphasis">
+            {{ lineTypes(item) }}
           </div>
         </template>
         <template #item.recordTime="{ value }">
@@ -529,9 +602,26 @@ async function exportExcel() {
   flex: 0 1 480px;
   min-width: 260px;
 }
-.search {
-  flex: 0 1 260px;
-  min-width: 180px;
+.segmented {
+  height: auto !important;
+  padding: 4px;
+  gap: 4px;
+  border-radius: 10px;
+  background: rgb(var(--v-theme-surface-soft));
+}
+.segmented .v-btn {
+  height: 32px !important;
+  border-radius: 8px !important;
+  font-weight: 400;
+  text-transform: none;
+}
+.segmented .v-btn--active {
+  font-weight: 600;
+  background: rgb(var(--v-theme-surface));
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08), 0 1px 2px rgba(0, 0, 0, 0.04);
+}
+.segmented .v-btn--active :deep(.v-btn__overlay) {
+  opacity: 0 !important;
 }
 .reply {
   max-width: 280px;

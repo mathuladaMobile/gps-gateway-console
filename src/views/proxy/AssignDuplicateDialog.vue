@@ -31,6 +31,8 @@ const lookupError = ref("");
 const picked = ref<Record<string, boolean>>({});
 const steps = ref<Step[] | null>(null);
 const running = ref(false);
+/** A register popup for an ADD step is open */
+const asking = ref(false);
 
 watch(open, (o) => {
   if (!o) return;
@@ -89,14 +91,20 @@ async function exec(s: Step) {
       });
       return true;
     case "add": {
-      // The popup fills from the old device's last registration at this destination
-      return props.askRegister({
-        mId: newId,
-        proxyCode: s.proxy,
-        action: "ADD",
-        fromMId: oldId,
-        newSerial: target.value!.serialNo,
-      });
+      // The popup fills from the old device's last registration at this destination.
+      // This dialog steps aside while it is open, then comes back with the progress.
+      asking.value = true;
+      try {
+        return await props.askRegister({
+          mId: newId,
+          proxyCode: s.proxy,
+          action: "ADD",
+          fromMId: oldId,
+          newSerial: target.value!.serialNo,
+        });
+      } finally {
+        asking.value = false;
+      }
     }
   }
 }
@@ -159,7 +167,7 @@ function finish() {
 </script>
 
 <template>
-  <v-dialog v-model="open" max-width="600" persistent scrollable>
+  <v-dialog :model-value="open && !asking" max-width="600" persistent scrollable>
     <v-card>
       <v-card-item class="border-b">
         <v-card-title>{{ t("assign.dup.title") }}</v-card-title>

@@ -330,8 +330,12 @@ export interface ProxyLastStatus {
   tmId: number;
   updatedAt: string;
   provinceName?: string;
+  /** Searched when the API sends it */
+  customerName?: string;
   /** "location" | "event" */
   typeLocation?: string;
+  /** Destination line type, e.g. "location" */
+  tmType?: string;
   /** Computed by the API; the page falls back to its own when missing */
   status?: ProxyLastState;
   /** recordTime − sentTime in seconds (location only), 0 when up to date */

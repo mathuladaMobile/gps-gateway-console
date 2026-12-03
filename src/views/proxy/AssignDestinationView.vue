@@ -253,7 +253,7 @@ const KINDS: Kind[] = ["api", "reg", "none"];
     <v-alert v-if="error" type="error" variant="tonal" density="compact">{{ error }}</v-alert>
 
     <!-- 1. Device -->
-    <v-card variant="outlined">
+    <v-card variant="outlined" rounded="lg" class="section">
       <v-card-text class="d-flex flex-column ga-4">
         <div class="d-flex flex-wrap justify-space-between align-center ga-2">
           <h2 class="text-subtitle-1 font-weight-bold">{{ t("assign.box") }}</h2>
@@ -262,30 +262,33 @@ const KINDS: Kind[] = ["api", "reg", "none"];
           </v-btn>
         </div>
 
-        <div class="d-flex ga-2 align-start">
-          <v-autocomplete
-            v-model="serialInput"
-            :items="serialOptions"
-            item-title="serialNo"
-            item-value="serialNo"
-            :custom-filter="filterDevice"
-            :label="t('col.serial')"
-            class="font-mono flex-1-1"
-            density="comfortable"
-            prepend-inner-icon="mdi-magnify"
-            :error-messages="searchError"
-            :loading="loading"
-            clearable
-            auto-select-first
-            @update:model-value="search"
-          >
-            <template #item="{ props: itemProps, item }">
-              <v-list-item v-bind="itemProps" :subtitle="`${item.raw.plateNo} · ${item.raw.GPSModelName}`" />
-            </template>
-          </v-autocomplete>
-          <v-btn variant="outlined" color="primary" height="48" class="font-weight-bold" @click="search">
-            {{ t("common.search") }}
-          </v-btn>
+        <div>
+          <div class="field-label">{{ t("col.serial") }}</div>
+          <div class="d-flex ga-2 align-start">
+            <v-autocomplete
+              v-model="serialInput"
+              :items="serialOptions"
+              item-title="serialNo"
+              item-value="serialNo"
+              :custom-filter="filterDevice"
+              class="font-mono flex-1-1"
+              variant="outlined"
+              density="comfortable"
+              prepend-inner-icon="mdi-magnify"
+              :error-messages="searchError"
+              :loading="loading"
+              clearable
+              auto-select-first
+              @update:model-value="search"
+            >
+              <template #item="{ props: itemProps, item }">
+                <v-list-item v-bind="itemProps" :subtitle="`${item.raw.plateNo} · ${item.raw.GPSModelName}`" />
+              </template>
+            </v-autocomplete>
+            <v-btn variant="outlined" color="primary" height="48" class="font-weight-bold" @click="search">
+              {{ t("common.search") }}
+            </v-btn>
+          </div>
         </div>
 
         <template v-if="device">
@@ -300,17 +303,26 @@ const KINDS: Kind[] = ["api", "reg", "none"];
           </div>
 
           <div class="vehicle-grid">
-            <v-text-field v-model="vehicle.plateNo" :label="t('master.form.plateNo')" density="comfortable" hide-details />
-            <v-autocomplete
-              v-model="vehicle.provinceCode"
-              :label="t('master.form.province')"
-              :items="master?.provinces ?? []"
-              item-title="provinceName"
-              item-value="provinceId"
-              density="comfortable"
-              hide-details
-            />
-            <v-text-field v-model="vehicle.chassis" :label="t('master.form.chassis')" density="comfortable" hide-details />
+            <div>
+              <div class="field-label">{{ t("master.form.plateNo") }}</div>
+              <v-text-field v-model="vehicle.plateNo" variant="outlined" density="comfortable" hide-details />
+            </div>
+            <div>
+              <div class="field-label">{{ t("master.form.province") }}</div>
+              <v-autocomplete
+                v-model="vehicle.provinceCode"
+                :items="master?.provinces ?? []"
+                item-title="provinceName"
+                item-value="provinceId"
+                variant="outlined"
+                density="comfortable"
+                hide-details
+              />
+            </div>
+            <div>
+              <div class="field-label">{{ t("master.form.chassis") }}</div>
+              <v-text-field v-model="vehicle.chassis" variant="outlined" density="comfortable" hide-details />
+            </div>
           </div>
           <div class="d-flex flex-wrap justify-space-between align-center ga-3">
             <span class="text-body-2 text-medium-emphasis">{{ t("assign.vehicleNote") }}</span>
@@ -325,7 +337,7 @@ const KINDS: Kind[] = ["api", "reg", "none"];
     </v-card>
 
     <!-- 2. Destinations -->
-    <v-card v-if="device" variant="outlined">
+    <v-card v-if="device" variant="outlined" rounded="lg" class="section">
       <v-card-text class="d-flex flex-column ga-2">
         <div class="d-flex flex-wrap justify-space-between align-baseline ga-2">
           <h2 class="text-subtitle-1 font-weight-bold">{{ t("assign.dest") }}</h2>
@@ -450,5 +462,18 @@ const KINDS: Kind[] = ["api", "reg", "none"];
   margin-top: 10px;
   padding-top: 12px;
   border-top: 1px dashed rgba(var(--v-border-color), 0.4);
+}
+</style>
+<style scoped>
+.section {
+  background: rgb(var(--v-theme-surface));
+}
+.section > :deep(.v-card-text) {
+  padding: 18px 20px;
+}
+.field-label {
+  margin-bottom: 6px;
+  font-size: 13px;
+  color: rgba(var(--v-theme-on-surface), var(--v-medium-emphasis-opacity));
 }
 </style>
