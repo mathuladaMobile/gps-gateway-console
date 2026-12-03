@@ -367,13 +367,19 @@ async function exportExcel() {
             <v-btn-toggle
               v-model="category"
               mandatory
-              density="compact"
-              variant="outlined"
-              divided
-              color="primary"
+              class="segmented"
+              :aria-label="t('lastStatus.category')"
             >
-              <v-btn value="ALL">{{ t("lastStatus.allCategories") }}</v-btn>
-              <v-btn v-for="c in categories" :key="c" :value="c">{{ c }}</v-btn>
+              <v-btn value="ALL" variant="text">{{
+                t("lastStatus.allCategories")
+              }}</v-btn>
+              <v-btn
+                v-for="c in categories"
+                :key="c"
+                :value="c"
+                variant="text"
+                >{{ c }}</v-btn
+              >
             </v-btn-toggle>
           </v-col>
           <v-col cols="12" sm>

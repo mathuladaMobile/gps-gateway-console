@@ -543,27 +543,6 @@ onMounted(async () => {
 .type-filter {
   min-width: 200px;
 }
-.segmented {
-  height: auto !important;
-  padding: 4px;
-  gap: 4px;
-  border-radius: 10px;
-  background: rgb(var(--v-theme-surface-soft));
-}
-.segmented .v-btn {
-  height: 32px !important;
-  border-radius: 8px !important;
-  font-weight: 400;
-  text-transform: none;
-}
-.segmented .v-btn--active {
-  font-weight: 600;
-  background: rgb(var(--v-theme-surface));
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08), 0 1px 2px rgba(0, 0, 0, 0.04);
-}
-.segmented .v-btn--active :deep(.v-btn__overlay) {
-  opacity: 0 !important;
-}
 .rows :deep(td) {
   vertical-align: top;
   padding-top: 10px !important;
