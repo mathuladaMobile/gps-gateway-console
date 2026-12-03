@@ -1,18 +1,11 @@
 <script setup lang="ts">
 import dayjs from "dayjs";
-import {
-  computed,
-  onActivated,
-  onDeactivated,
-  onMounted,
-  onUnmounted,
-  ref,
-  watch,
-} from "vue";
+import { computed, onMounted, onUnmounted, ref, watch } from "vue";
 import { useRoute } from "vue-router";
 import { useI18n } from "vue-i18n";
 import { deviceApi, type DeviceTransMonitorResponse } from "@/api";
 import { useLoader } from "@/composables/useLoader";
+import { usePageActive } from "@/composables/usePageActive";
 import { agoText, dateTimeMs, durationLong } from "./lastStatus";
 import {
   LINE_COLOR,
@@ -63,24 +56,23 @@ async function check(list = serials.value) {
 }
 const recheck = () => checked.value.length && check(checked.value);
 
-// ---- Auto refresh: default 1 min · paused while the browser tab is hidden,
-// this page's tab is in the background or a request is still running
+// ---- Auto refresh: default 1 min · only while the page is in use (current tab,
+// browser tab visible, user not idle) and no request is running; coming back after a pause refreshes at once
 const autoSec = ref(60);
 const countdown = ref(60);
-const active = ref(true);
+const { active } = usePageActive(() => (countdown.value = 1));
 const now = ref(Date.now());
 let timer: ReturnType<typeof setInterval> | undefined;
 onMounted(() => {
   timer = setInterval(() => {
-    if (!active.value || document.hidden) return;
+    if (document.hidden) return;
     now.value = Date.now();
+    if (!active.value) return;
     if (!autoSec.value || loading.value || !checked.value.length) return;
     if (--countdown.value <= 0) recheck();
   }, 1000);
 });
 onUnmounted(() => clearInterval(timer));
-onActivated(() => (active.value = true));
-onDeactivated(() => (active.value = false));
 watch(autoSec, (v) => (countdown.value = v));
 
 const autoLabel = (sec: number) =>

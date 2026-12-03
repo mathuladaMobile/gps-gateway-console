@@ -1,14 +1,6 @@
 <script setup lang="ts">
 import dayjs from "dayjs";
-import {
-  computed,
-  onActivated,
-  onDeactivated,
-  onMounted,
-  onUnmounted,
-  ref,
-  watch,
-} from "vue";
+import { computed, onMounted, onUnmounted, ref, watch } from "vue";
 import { useI18n } from "vue-i18n";
 import {
   dashboardApi,
@@ -19,6 +11,7 @@ import {
   type DashboardResponse,
 } from "@/api";
 import { useLoader } from "@/composables/useLoader";
+import { usePageActive } from "@/composables/usePageActive";
 import { agoText } from "@/views/monitoring/lastStatus";
 
 const REFRESH_SEC = 30;
@@ -72,21 +65,20 @@ async function loadProxyModels() {
 }
 watch(proxyCode, loadProxyModels);
 
-// Auto refresh, paused while the browser tab is hidden or this page's tab is in the background
+// Auto refresh only while the page is in use: its tab is current, the browser
+// tab is visible and the user is not idle. Coming back after a pause refreshes at once.
 const countdown = ref(REFRESH_SEC);
-const active = ref(true);
+const { active } = usePageActive(() => (countdown.value = 1));
 let timer: ReturnType<typeof setInterval> | undefined;
 
 onMounted(() => {
   load();
   timer = setInterval(() => {
-    if (!active.value || document.hidden || loading.value) return;
+    if (!active.value || loading.value) return;
     if (--countdown.value <= 0) load();
   }, 1000);
 });
 onUnmounted(() => clearInterval(timer));
-onActivated(() => (active.value = true));
-onDeactivated(() => (active.value = false));
 
 const summary = computed(() => data.value?.summary);
 const onlineMin = computed(

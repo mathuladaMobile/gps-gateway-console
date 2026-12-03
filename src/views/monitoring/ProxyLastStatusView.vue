@@ -1,14 +1,6 @@
 <script setup lang="ts">
 import dayjs from "dayjs";
-import {
-  computed,
-  onActivated,
-  onDeactivated,
-  onMounted,
-  onUnmounted,
-  ref,
-  watch,
-} from "vue";
+import { computed, onMounted, onUnmounted, ref, watch } from "vue";
 import { useI18n } from "vue-i18n";
 import {
   destinationApi,
@@ -19,6 +11,7 @@ import {
   type ProxyLastStatusSummary,
 } from "@/api";
 import { useLoader } from "@/composables/useLoader";
+import { usePageActive } from "@/composables/usePageActive";
 import { usePermission } from "@/composables/usePermission";
 import { tr } from "@/i18n";
 import { downloadExcel, exportColumns, orDash } from "@/utils/format";
@@ -146,22 +139,23 @@ const intervalText = computed(
   () => intervals.value.find((i) => i.value === interval.value)?.title ?? "",
 );
 const countdown = ref(interval.value);
-const active = ref(true);
-/** Ticks every second so the "x ago" texts stay fresh */
+// API refresh only while the page is in use (current tab, browser tab visible,
+// user not idle); coming back after a pause refreshes at once
+const { active } = usePageActive(() => (countdown.value = 1));
+/** Ticks every second so the "x ago" texts stay fresh (no API call) */
 const now = ref(Date.now());
 let timer: ReturnType<typeof setInterval> | undefined;
 
 onMounted(() => {
   timer = setInterval(() => {
-    if (!active.value || document.hidden) return;
+    if (document.hidden) return;
     now.value = Date.now();
+    if (!active.value) return;
     if (!interval.value || !destination.value || loading.value) return;
     if (--countdown.value <= 0) load();
   }, 1000);
 });
 onUnmounted(() => clearInterval(timer));
-onActivated(() => (active.value = true));
-onDeactivated(() => (active.value = false));
 watch(interval, (v) => (countdown.value = v));
 
 const lagMin = computed(() => summary.value?.lagMinutes ?? DEFAULT_LAG_MIN);
