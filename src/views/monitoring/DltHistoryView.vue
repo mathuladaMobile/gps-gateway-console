@@ -609,10 +609,10 @@ watch(
 .segmented .v-btn--active {
   font-weight: 600;
   background: rgb(var(--v-theme-surface));
-  box-shadow: 0 0 0 1px rgb(var(--v-theme-input-border));
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08), 0 1px 2px rgba(0, 0, 0, 0.04);
 }
 .segmented .v-btn--active :deep(.v-btn__overlay) {
-  opacity: 0;
+  opacity: 0 !important;
 }
 .rows :deep(td) {
   vertical-align: top;
