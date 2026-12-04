@@ -74,6 +74,18 @@ export const userApi = {
     })).filter((r) => r.code) as T.RoleOption[],
 };
 
+export const roleApi = {
+  /** Permissions granted to the role. */
+  permissions: (roleId: number | string) =>
+    getData<T.RolePermissionsResponse>(`/roles/${roleId}/permissions`),
+  /** Replace the role's permissions. */
+  updatePermissions: (roleId: number | string, body: T.RolePermissionsUpdateRequest) =>
+    request<T.MessageResponse>(`/roles/${roleId}/permissions`, {
+      method: "POST",
+      body,
+    }),
+};
+
 export const menuApi = {
   list: () => getData<T.MenuResponse[]>("/menus"),
 };

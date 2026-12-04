@@ -108,6 +108,14 @@ export interface MenuResponse {
   children: MenuResponse[];
 }
 
+/** GET /roles/:roleId/permissions: permissions currently granted to the role. */
+export type RolePermissionsResponse = PermissionResponse[];
+
+/** POST /roles/:roleId/permissions: replaces the role's permissions with this set. */
+export interface RolePermissionsUpdateRequest {
+  permission_ids: number[];
+}
+
 // category / provider
 export interface ConfigCategory {
   chunk_size: number;

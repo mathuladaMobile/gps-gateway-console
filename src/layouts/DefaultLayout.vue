@@ -7,9 +7,12 @@ import LocaleSwitch from '@/components/LocaleSwitch.vue'
 import PageTabs from '@/components/PageTabs.vue'
 import { menu } from '@/config/menu'
 import { useAuthStore } from '@/stores/auth'
+import { useI18n } from 'vue-i18n'
+import { useMenuStore, type NavGroup, type NavItem } from '@/stores/menu'
 import { useTabsStore } from '@/stores/tabs'
 
 const auth = useAuthStore()
+const menus = useMenuStore()
 const tabs = useTabsStore()
 const router = useRouter()
 const route = useRoute()
@@ -36,12 +39,23 @@ watch(rail, (v) => {
   }
 })
 
-// Hide items (and empty groups) the current role cannot access
-const visibleMenu = computed(() =>
-  menu
-    .map((g) => ({ ...g, items: g.items.filter((i) => auth.hasRole(i.roles)) }))
-    .filter((g) => g.items.length),
+// Menus from the API; if it hasn't loaded / failed, hide what the current role cannot access
+const visibleMenu = computed<NavGroup[]>(() =>
+  menus.loaded
+    ? menus.groups
+    : menu
+        .map((g) => ({
+          ...g,
+          items: g.items.filter((i) => auth.hasRole(i.roles)).map((i) => ({ ...i, available: true })),
+          single: g.id === 'dashboard',
+        }))
+        .filter((g) => g.items.length),
 )
+
+// API-only menus have no i18n key: show their menu_code
+const { t, te } = useI18n()
+const groupTitle = (g: NavGroup) => (te(`group.${g.id}`) ? t(`group.${g.id}`) : g.title)
+const itemTitle = (i: NavItem) => (te(`menu.${i.name}`) ? t(`menu.${i.name}`) : i.title)
 
 function toggleTheme() {
   theme.global.name.value = theme.global.current.value.dark ? 'light' : 'dark'
@@ -49,6 +63,7 @@ function toggleTheme() {
 
 async function logout() {
   await auth.logout(true)
+  menus.clear()
   tabs.closeAll()
   router.push({ name: 'login' })
 }
@@ -69,8 +84,8 @@ async function logout() {
     <v-list v-if="rail" density="compact" nav>
       <template v-for="group in visibleMenu" :key="group.id">
         <v-list-item
-          v-if="group.items.length === 1 && group.id === 'dashboard'"
-          v-tooltip:end="$t(`group.${group.id}`)"
+          v-if="group.single && group.items.length === 1"
+          v-tooltip:end="groupTitle(group)"
           :to="group.items[0].path"
           :prepend-icon="group.icon"
         />
@@ -79,17 +94,17 @@ async function logout() {
             <v-list-item
               v-bind="props"
               :prepend-icon="group.icon"
-              :active="group.items.some((i) => i.name === route.name)"
+              :active="group.items.some((i) => i.path === route.path)"
               color="primary"
             />
           </template>
           <v-list density="compact" min-width="220">
-            <v-list-subheader>{{ $t(`group.${group.id}`) }}</v-list-subheader>
+            <v-list-subheader>{{ groupTitle(group) }}</v-list-subheader>
             <v-list-item
               v-for="item in group.items"
-              :key="item.name"
+              :key="item.path"
               :to="item.path"
-              :title="$t(`menu.${item.name}`)"
+              :title="itemTitle(item)"
               color="primary"
             />
           </v-list>
@@ -100,21 +115,21 @@ async function logout() {
     <v-list v-else density="compact" nav>
       <template v-for="group in visibleMenu" :key="group.id">
         <v-list-item
-          v-if="group.items.length === 1 && group.id === 'dashboard'"
+          v-if="group.single && group.items.length === 1"
           :to="group.items[0].path"
           :prepend-icon="group.icon"
-          :title="$t(`group.${group.id}`)"
+          :title="groupTitle(group)"
           color="primary"
         />
         <v-list-group v-else :value="group.id">
           <template #activator="{ props }">
-            <v-list-item v-bind="props" :prepend-icon="group.icon" :title="$t(`group.${group.id}`)" />
+            <v-list-item v-bind="props" :prepend-icon="group.icon" :title="groupTitle(group)" />
           </template>
           <v-list-item
             v-for="item in group.items"
-            :key="item.name"
+            :key="item.path"
             :to="item.path"
-            :title="$t(`menu.${item.name}`)"
+            :title="itemTitle(item)"
             color="primary"
           />
         </v-list-group>

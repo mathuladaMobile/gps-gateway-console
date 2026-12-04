@@ -156,7 +156,9 @@ function scrollToIssues() {
       <v-spacer />
       <span class="text-body-2 text-medium-emphasis">
         {{
-          t("dashboard.updatedAt", { time: loadedAt || "-", sec: REFRESH_SEC })
+          active
+            ? t("dashboard.updatedAt", { time: loadedAt || "-", sec: countdown })
+            : t("dashboard.updatedPaused", { time: loadedAt || "-" })
         }}
       </span>
       <v-btn

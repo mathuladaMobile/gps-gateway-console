@@ -3,6 +3,7 @@ import { computed, ref } from 'vue'
 import { authApi } from '@/api'
 import { tokenStorage } from '@/api/token'
 import { ROLES, type Role } from '@/config/roles'
+import { useMenuStore } from './menu'
 
 interface User {
   userId: number
@@ -31,6 +32,8 @@ export const useAuthStore = defineStore('auth', () => {
   async function login(username: string, password: string) {
     const { data } = await authApi.login(username, password)
     tokenStorage.set(data.access_token, data.refresh_token)
+    // Menus belong to the user: load the new user's on the next navigation
+    useMenuStore().clear()
     user.value = {
       userId: data.user_id,
       username: data.username,

@@ -284,9 +284,15 @@ export default {
     text: "Your role does not have permission to open this page.",
     back: "Back to Dashboard",
   },
+  notAvailable: {
+    pageTitle: "Not available",
+    title: "This page is not available yet",
+    text: "This menu is granted to you, but the console does not have this page yet.",
+  },
   dashboard: {
     subtitle: "Data delivery health right now (problems first)",
-    updatedAt: "Updated {time} · auto refresh every {sec}s",
+    updatedAt: "Updated {time} · next refresh in {sec}s",
+    updatedPaused: "Updated {time} · auto refresh paused",
     refresh: "Refresh",
     issues: {
       title: "{n} problems",
