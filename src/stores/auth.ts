@@ -28,10 +28,13 @@ export const useAuthStore = defineStore('auth', () => {
   const roles = computed(() => user.value?.roles ?? [])
   /** Highest role, for display. */
   const role = computed(() => ROLES.find((r) => roles.value.includes(r)))
+  /** The API answered PASSWORD_CHANGE_REQUIRED: only the change-password page is usable until it is changed */
+  const mustChangePassword = ref(false)
 
   async function login(username: string, password: string) {
     const { data } = await authApi.login(username, password)
     tokenStorage.set(data.access_token, data.refresh_token)
+    mustChangePassword.value = false
     // Menus belong to the user: load the new user's on the next navigation
     useMenuStore().clear()
     user.value = {
@@ -49,12 +52,21 @@ export const useAuthStore = defineStore('auth', () => {
     if (remote && refresh) await authApi.logout(refresh).catch(() => {})
     tokenStorage.clear()
     user.value = null
+    mustChangePassword.value = false
     localStorage.removeItem(STORAGE_KEY)
+  }
+
+  /** Change the signed-in user's password; afterwards the menus are loaded again. */
+  async function changePassword(currentPassword: string, newPassword: string) {
+    const res = await authApi.changePassword(currentPassword, newPassword)
+    mustChangePassword.value = false
+    useMenuStore().clear()
+    return res
   }
 
   function hasRole(allowed: Role[]) {
     return roles.value.some((r) => allowed.includes(r))
   }
 
-  return { user, roles, role, isAuthenticated, login, logout, hasRole }
+  return { user, roles, role, isAuthenticated, mustChangePassword, login, logout, changePassword, hasRole }
 })

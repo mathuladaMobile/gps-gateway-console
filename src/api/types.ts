@@ -97,15 +97,16 @@ export interface PermissionResponse {
   permission_name: string;
 }
 
+/** GET /menus node. Roots (parent_menu_id null) are groups and carry no route / icon / permissions. */
 export interface MenuResponse {
   menu_id: number;
   menu_code: string;
-  parent_menu_id: number;
-  route: string;
-  icon: string;
+  parent_menu_id: number | null;
+  route?: string | null;
+  icon?: string | null;
   sort_order: number;
-  permissions: PermissionResponse[];
-  children: MenuResponse[];
+  permissions?: PermissionResponse[];
+  children?: MenuResponse[];
 }
 
 /** GET /roles/:roleId/permissions: permissions currently granted to the role. */

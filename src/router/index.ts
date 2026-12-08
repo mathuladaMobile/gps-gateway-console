@@ -1,10 +1,12 @@
 import { createRouter, createWebHistory } from 'vue-router'
-import { menu } from '@/config/menu'
-import type { Role } from '@/config/roles'
+import { pages } from '@/config/menu'
 import { useAuthStore } from '@/stores/auth'
 import { useMenuStore } from '@/stores/menu'
 import { useTabsStore } from '@/stores/tabs'
 import DefaultLayout from '@/layouts/DefaultLayout.vue'
+
+/** Always reachable when signed in, even before GET /menus works (first login must change the password) */
+export const CHANGE_PASSWORD_PATH = '/account/change-password'
 
 const router = createRouter({
   history: createWebHistory(),
@@ -20,15 +22,13 @@ const router = createRouter({
       component: DefaultLayout,
       redirect: '/dashboard',
       children: [
-        ...menu.flatMap((group) =>
-          group.items.map((item) => ({
-            path: item.path,
-            name: item.name,
-            component: item.component,
-            // title and group are i18n keys
-            meta: { title: `menu.${item.name}`, group: `group.${group.id}`, roles: item.roles, menu: item },
-          })),
-        ),
+        ...pages.map((item) => ({
+          path: item.path,
+          name: item.name,
+          component: item.component,
+          // title is an i18n key; the group comes from GET /menus (menu store)
+          meta: { title: `menu.${item.name}`, menu: item },
+        })),
         {
           path: '/forbidden',
           name: 'forbidden',
@@ -51,21 +51,22 @@ router.beforeEach(async (to) => {
   const auth = useAuthStore()
   if (to.meta.public) return auth.isAuthenticated && to.name === 'login' ? '/dashboard' : true
   if (!auth.isAuthenticated) return { name: 'login', query: { redirect: to.fullPath } }
+  // Password must be changed first (PASSWORD_CHANGE_REQUIRED): nothing else is reachable, menus can't load
+  if (to.path === CHANGE_PASSWORD_PATH) return true
+  if (auth.mustChangePassword) return CHANGE_PASSWORD_PATH
+
   const menus = useMenuStore()
-  if (to.name === 'not-available') {
-    await menus.load()
-    return menus.loaded && menus.allows(to.path) ? true : '/dashboard'
-  }
+  await menus.load()
+  // GET /menus itself may answer PASSWORD_CHANGE_REQUIRED
+  if (auth.mustChangePassword) return CHANGE_PASSWORD_PATH
+
+  if (to.name === 'not-available') return menus.allows(to.path) ? true : '/dashboard'
   if (!to.meta.menu) return true
 
-  // Pages the menu API returned; without it (not loaded / failed) fall back to role config
-  await menus.load()
-  const allowed = menus.loaded
-    ? menus.allows(to.path)
-    : !(to.meta.roles as Role[] | undefined) || auth.hasRole(to.meta.roles as Role[])
-  if (allowed) return true
+  // Only pages the menu API returned; if it failed, nothing is granted (retried on the next navigation)
+  if (menus.allows(to.path)) return true
   // The default landing page may not be granted: go to the first page that is
-  const first = menus.loaded ? menus.firstPage : undefined
+  const first = menus.firstPage
   return to.path === '/dashboard' && first ? first : { name: 'forbidden' }
 })
 

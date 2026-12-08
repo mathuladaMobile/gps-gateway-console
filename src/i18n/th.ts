@@ -46,14 +46,14 @@ const th: typeof en = {
     closeAll: "ปิดทั้งหมด",
   },
   group: {
-    dashboard: "หน้าแรก",
-    monitoring: "มอนิเตอร์",
-    device: "จัดการอุปกรณ์",
-    proxy: "Proxy",
-    users: "จัดการผู้ใช้",
-    systemMonitor: "มอนิเตอร์ระบบ",
-    config: "ตั้งค่าระบบ",
-    account: "บัญชี",
+    DASHBOARD: "หน้าแรก",
+    MONITORING: "มอนิเตอร์",
+    DEVICE_MANAGEMENT: "จัดการอุปกรณ์",
+    PROXY: "Proxy",
+    USER_MANAGEMENT: "จัดการผู้ใช้",
+    SYSTEM_MONITOR: "มอนิเตอร์ระบบ",
+    SYSTEM_CONFIG: "ตั้งค่าระบบ",
+    ACCOUNT: "บัญชี",
   },
   menu: {
     home: "Dashboard",
@@ -185,6 +185,9 @@ const th: typeof en = {
     mismatch: "รหัสผ่านไม่ตรงกัน",
     changed: "เปลี่ยนรหัสผ่านแล้ว",
     changedFor: "เปลี่ยนรหัสผ่านของ {username} แล้ว",
+    mustChangeFirst: "กรุณาเปลี่ยนรหัสผ่านก่อนเริ่มใช้งานระบบ",
+    policyTitle: "เงื่อนไขรหัสผ่าน",
+    policyFailed: "รหัสผ่านใหม่ไม่ตรงตามนโยบายรหัสผ่าน",
   },
   register: {
     subtitle:

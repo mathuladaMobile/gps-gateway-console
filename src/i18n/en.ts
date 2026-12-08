@@ -44,14 +44,14 @@ export default {
     closeAll: "Close All",
   },
   group: {
-    dashboard: "Home",
-    monitoring: "Monitoring",
-    device: "Device Management",
-    proxy: "Proxy",
-    users: "User Management",
-    systemMonitor: "System Monitor",
-    config: "System Configuration",
-    account: "Account",
+    DASHBOARD: "Home",
+    MONITORING: "Monitoring",
+    DEVICE_MANAGEMENT: "Device Management",
+    PROXY: "Proxy",
+    USER_MANAGEMENT: "User Management",
+    SYSTEM_MONITOR: "System Monitor",
+    SYSTEM_CONFIG: "System Configuration",
+    ACCOUNT: "Account",
   },
   menu: {
     home: "Dashboard",
@@ -184,6 +184,9 @@ export default {
     mismatch: "Passwords do not match",
     changed: "Password changed",
     changedFor: "Password changed for {username}",
+    mustChangeFirst: "Please change your password before using the console.",
+    policyTitle: "Password requirements",
+    policyFailed: "The new password does not meet the password policy",
   },
   register: {
     subtitle:

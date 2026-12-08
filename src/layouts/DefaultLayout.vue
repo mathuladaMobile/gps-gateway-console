@@ -5,7 +5,6 @@ import { useTheme } from 'vuetify'
 import KeepAliveView from '@/components/KeepAliveView.vue'
 import LocaleSwitch from '@/components/LocaleSwitch.vue'
 import PageTabs from '@/components/PageTabs.vue'
-import { menu } from '@/config/menu'
 import { useAuthStore } from '@/stores/auth'
 import { useI18n } from 'vue-i18n'
 import { useMenuStore, type NavGroup, type NavItem } from '@/stores/menu'
@@ -39,22 +38,14 @@ watch(rail, (v) => {
   }
 })
 
-// Menus from the API; if it hasn't loaded / failed, hide what the current role cannot access
-const visibleMenu = computed<NavGroup[]>(() =>
-  menus.loaded
-    ? menus.groups
-    : menu
-        .map((g) => ({
-          ...g,
-          items: g.items.filter((i) => auth.hasRole(i.roles)).map((i) => ({ ...i, available: true })),
-          single: g.id === 'dashboard',
-        }))
-        .filter((g) => g.items.length),
-)
+// Menus from the API only (empty until it loads)
+const visibleMenu = computed<NavGroup[]>(() => menus.groups)
 
 // API-only menus have no i18n key: show their menu_code
 const { t, te } = useI18n()
-const groupTitle = (g: NavGroup) => (te(`group.${g.id}`) ? t(`group.${g.id}`) : g.title)
+const groupTitle = (g?: NavGroup) => (!g ? '' : te(`group.${g.code}`) ? t(`group.${g.code}`) : g.code)
+// Group of the current page, from GET /menus
+const currentGroup = computed(() => groupTitle(menus.groupOf(route.path)))
 const itemTitle = (i: NavItem) => (te(`menu.${i.name}`) ? t(`menu.${i.name}`) : i.title)
 
 function toggleTheme() {
@@ -82,7 +73,7 @@ async function logout() {
 
     <!-- Rail: one icon per group, pages pop out on hover -->
     <v-list v-if="rail" density="compact" nav>
-      <template v-for="group in visibleMenu" :key="group.id">
+      <template v-for="group in visibleMenu" :key="group.code">
         <v-list-item
           v-if="group.single && group.items.length === 1"
           v-tooltip:end="groupTitle(group)"
@@ -113,7 +104,7 @@ async function logout() {
     </v-list>
 
     <v-list v-else density="compact" nav>
-      <template v-for="group in visibleMenu" :key="group.id">
+      <template v-for="group in visibleMenu" :key="group.code">
         <v-list-item
           v-if="group.single && group.items.length === 1"
           :to="group.items[0].path"
@@ -121,7 +112,7 @@ async function logout() {
           :title="groupTitle(group)"
           color="primary"
         />
-        <v-list-group v-else :value="group.id">
+        <v-list-group v-else :value="group.code">
           <template #activator="{ props }">
             <v-list-item v-bind="props" :prepend-icon="group.icon" :title="groupTitle(group)" />
           </template>
@@ -146,7 +137,7 @@ async function logout() {
       class="d-none d-md-flex"
       @click="rail = !rail"
     />
-    <v-app-bar-title class="text-uppercase text-body-1">{{ $route.meta.group ? $t(String($route.meta.group)) : '' }}</v-app-bar-title>
+    <v-app-bar-title class="text-uppercase text-body-1">{{ currentGroup }}</v-app-bar-title>
     <v-spacer />
     <LocaleSwitch />
     <v-btn v-tooltip="$t('layout.toggleTheme')" icon="mdi-theme-light-dark" variant="text" @click="toggleTheme" />
@@ -170,7 +161,7 @@ async function logout() {
   <v-main>
     <v-container fluid class="pa-6">
       <template v-if="$route.meta.menu">
-        <div class="text-body-2 text-medium-emphasis">{{ $t(String($route.meta.group)) }} / {{ $t(String($route.meta.title)) }}</div>
+        <div class="text-body-2 text-medium-emphasis">{{ currentGroup }} / {{ $t(String($route.meta.title)) }}</div>
         <h1 class="page-title mt-1 mb-5">{{ $t(String($route.meta.title)) }}</h1>
       </template>
       <KeepAliveView />

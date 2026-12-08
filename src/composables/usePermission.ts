@@ -1,17 +1,21 @@
 import { computed } from 'vue'
 import { useRoute } from 'vue-router'
-import type { Action, MenuItem } from '@/config/menu'
-import { useAuthStore } from '@/stores/auth'
+import { actionPermission, type Action, type MenuItem } from '@/config/menu'
+import { useMenuStore } from '@/stores/menu'
 
-/** Check action permissions for the current page, based on the menu config in route meta. */
+/**
+ * Check action permissions for the current page from the menu's `permissions` in GET /menus
+ * (VIEW / CREATE / UPDATE / DELETE / EXPORT; see `actionPermission`).
+ * Without the menu API nothing is allowed.
+ */
 export function usePermission() {
   const route = useRoute()
-  const auth = useAuthStore()
+  const menus = useMenuStore()
   const item = computed(() => route.meta.menu as MenuItem | undefined)
 
   function can(action: Action) {
-    const roles = item.value?.permissions?.[action] ?? (action === 'view' ? item.value?.roles : undefined)
-    return !!roles && auth.hasRole(roles)
+    if (!item.value || !menus.allows(route.path)) return false
+    return menus.permissionsOf(route.path).includes(actionPermission[action])
   }
 
   return { can, item }

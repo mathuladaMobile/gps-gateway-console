@@ -1,7 +1,7 @@
 import { createApp } from 'vue'
 import { createPinia } from 'pinia'
 import App from './App.vue'
-import router from './router'
+import router, { CHANGE_PASSWORD_PATH } from './router'
 import vuetify from './plugins/vuetify'
 import { setPasswordChangeRequiredHandler, setUnauthorizedHandler } from './api'
 import { i18n } from './i18n'
@@ -18,10 +18,10 @@ setUnauthorizedHandler(() => {
 })
 
 // API says the password must be changed first (e.g. first login) -> change-password page
+// The router guard keeps the user there until the password is changed
 setPasswordChangeRequiredHandler(() => {
-  if (router.currentRoute.value.path !== '/account/change-password') {
-    router.push('/account/change-password')
-  }
+  useAuthStore().mustChangePassword = true
+  if (router.currentRoute.value.path !== CHANGE_PASSWORD_PATH) router.push(CHANGE_PASSWORD_PATH)
 })
 
 app.mount('#app')
