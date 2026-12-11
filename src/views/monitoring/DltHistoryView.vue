@@ -23,7 +23,6 @@ import {
   MAX_RANGE_HOURS,
   orDash,
   rangeHours,
-  retentionMin,
   toApiDate,
 } from "@/utils/format";
 import DltHistoryDrawer from "./DltHistoryDrawer.vue";
@@ -231,9 +230,16 @@ function openRow(r: DLTHistoryResponse) {
   selected.value = r;
   drawer.value = true;
 }
-const rowProps = ({ item }: { item: DLTHistoryResponse }) => ({
-  class: { "row--selected": drawer.value && item === selected.value },
-});
+const rowProps = ({ item }: { item: DLTHistoryResponse }) => {
+  // Same receive-delay bands/colors as the Excel export (5–10 / 10–30 / > 30 min)
+  const delay = receiveDelayColor(receiveDelay(item));
+  return {
+    class: {
+      "row--selected": drawer.value && item === selected.value,
+      [`row--delay-${delay}`]: !!delay,
+    },
+  };
+};
 
 /** Safety stop for the export loop (2,000 × 500 = 1,000,000 rows) */
 const MAX_EXPORT_PAGES = 500;
@@ -332,7 +338,6 @@ watch(
           <DateRangeFields
             v-model:from="from"
             v-model:to="to"
-            :min="retentionMin('6M')"
             :max-hours="MAX_RANGE_HOURS"
           />
         </v-row>
@@ -491,7 +496,7 @@ watch(
               size="x-small"
               variant="tonal"
               :color="receiveDelayColor(receiveDelay(item))"
-              class="font-mono font-weight-bold mt-1"
+              class="delay-text font-mono font-weight-bold mt-1"
             >
               {{ sinceRecord(item, value) }}
             </v-chip>

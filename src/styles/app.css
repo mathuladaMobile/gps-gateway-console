@@ -110,6 +110,22 @@ a {
   background: rgb(var(--v-theme-surface));
   box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08), 0 1px 2px rgba(0, 0, 0, 0.04);
 }
+/* Delayed table rows: same fills as the Excel export (DELAY_FILL in
+   views/monitoring/dlt.ts); a tinted theme color in dark mode instead */
+.v-theme--light .row--delay-caution > td { background: #FFF9C4; }
+.v-theme--light .row--delay-warning > td { background: #FFE0B2; }
+.v-theme--light .row--delay-error > td { background: #FFCDD2; }
+/* Dark: deep row fill + bright left stripe; .delay-text marks the delay value/chip */
+.v-theme--dark .row--delay-caution > td { background: #3A3410; color: #E8E8E8; }
+.v-theme--dark .row--delay-warning > td { background: #3D2410; color: #E8E8E8; }
+.v-theme--dark .row--delay-error > td { background: #3D1416; color: #E8E8E8; }
+.v-theme--dark .row--delay-caution > td:first-child { box-shadow: inset 4px 0 0 #FFEB3B; }
+.v-theme--dark .row--delay-warning > td:first-child { box-shadow: inset 4px 0 0 #FF8F00; }
+.v-theme--dark .row--delay-error > td:first-child { box-shadow: inset 4px 0 0 #EF5350; }
+.v-theme--dark .row--delay-caution .delay-text { color: #FFF59D !important; }
+.v-theme--dark .row--delay-warning .delay-text { color: #FFCC80 !important; }
+.v-theme--dark .row--delay-error .delay-text { color: #FFABAB !important; }
+
 /* Vuetify's VBtnToggle overlay selector outranks a plain override */
 .segmented .v-btn--active .v-btn__overlay {
   opacity: 0 !important;

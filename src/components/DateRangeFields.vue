@@ -31,6 +31,16 @@ const toHint = computed(() => {
     : t("common.toHint", { date: fmt(toMax.value) });
 });
 
+// Picking "From" sets "To" to the end of that same day (23:59), kept inside
+// the allowed window. Done on the picker event, not a watch, so quick ranges
+// that set both dates in code keep their own "To".
+function pickFrom(f: string) {
+  from.value = f;
+  let end = dayjs(f).endOf("day").second(0);
+  if (toMax.value && end.isAfter(dayjs(toMax.value))) end = dayjs(toMax.value);
+  to.value = toInputDate(end);
+}
+
 // Moving "From" pulls "To" back inside the allowed window
 watch(from, (f) => {
   if (dayjs(to.value).isBefore(dayjs(f))) to.value = f;
@@ -42,10 +52,12 @@ watch(from, (f) => {
 <template>
   <v-col cols="12" sm="6" md="3" lg="2">
     <DateTimePicker
-      v-model="from"
+      :model-value="from"
+      @update:model-value="pickFrom"
       :label="$t('common.from')"
       :min="min"
       :max="max"
+      day-time="00:00"
       required
     />
   </v-col>
@@ -55,6 +67,7 @@ watch(from, (f) => {
       :label="$t('common.to')"
       :min="from"
       :max="toMax"
+      day-time="23:59"
       required
     />
   </v-col>

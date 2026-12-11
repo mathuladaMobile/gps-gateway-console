@@ -18,7 +18,6 @@ import {
   exportColumns,
   MAX_RANGE_HOURS,
   rangeHours,
-  retentionMin,
   toApiDate,
   todayRange,
 } from "@/utils/format";
@@ -31,29 +30,53 @@ import {
   typeColor,
   type GpsItem,
 } from "./gpsHistory";
-import { receiveDelayFill } from "./dlt";
+import { receiveDelayColor, receiveDelayFill } from "./dlt";
 import { dateOnly, durationText, timeMs } from "./lastStatus";
+
+/** Sort values: numbers compare as numbers, blanks always last */
+const byNum = (a: unknown, b: unknown) =>
+  (num(a) ?? Infinity) - (num(b) ?? Infinity);
+const byText = (a: unknown, b: unknown) =>
+  !str(a) ? 1 : !str(b) ? -1 : str(a).localeCompare(str(b), "th", { numeric: true });
 
 /** FEL rows have event_code + driver card (track1 / track2); FEP rows ClassNumberChar + track3 */
 const columns = (fep: boolean) =>
   [
-    { title: "recordTime", key: "recordTime" },
-    { title: "record_no", key: "record_no" },
+    {
+      title: "recordTime",
+      key: "recordTime",
+      sort: (a: unknown, b: unknown) =>
+        dayjs(str(a)).valueOf() - dayjs(str(b)).valueOf(),
+    },
+    { title: "record_no", key: "record_no", sort: byNum },
     {
       title: fep ? "gpsHistory.col.typeFep" : "gpsHistory.col.type",
       key: "type_data",
+      sort: byText,
     },
-    { title: "gpsHistory.col.position", key: "position" },
-    { title: "gpsHistory.col.speed", key: "speed" },
-    { title: "gpsHistory.col.engine", key: "engine_status" },
-    { title: "gpsHistory.col.mileage", key: "mileage" },
+    {
+      title: "gpsHistory.col.position",
+      key: "position",
+      value: (r: GpsItem) => (hasPosition(r) ? `${coord(r.lat)}, ${coord(r.lon)}` : ""),
+      sort: byText,
+    },
+    { title: "gpsHistory.col.speed", key: "speed", sort: byNum },
+    { title: "gpsHistory.col.engine", key: "engine_status", sort: byNum },
+    { title: "gpsHistory.col.mileage", key: "mileage", sort: byNum },
     {
       title: fep ? "gpsHistory.col.card" : "gpsHistory.col.driver",
       key: "driver",
+      value: (r: GpsItem) => driverOf(r),
+      sort: byText,
     },
-    { title: "gpsHistory.col.delay", key: "delay" },
-    { title: "", key: "view", align: "end" as const },
-  ].map((h) => ({ ...h, title: tr(h.title), sortable: false }));
+    {
+      title: "gpsHistory.col.delay",
+      key: "delay",
+      value: (r: GpsItem) => receiveDelay(r),
+      sort: byNum,
+    },
+    { title: "", key: "view", align: "end" as const, sortable: false },
+  ].map((h) => ({ sortable: true, ...h, title: tr(h.title) }));
 
 type Quick = "1h" | "6h" | "24h" | "custom";
 const QUICK_HOURS: Record<Exclude<Quick, "custom">, number> = {
@@ -193,9 +216,9 @@ const page = ref(1);
 const pageCount = computed(() =>
   Math.max(1, Math.ceil(filtered.value.length / PAGE_SIZE)),
 );
-const rows = computed(() =>
-  filtered.value.slice((page.value - 1) * PAGE_SIZE, page.value * PAGE_SIZE),
-);
+// Column sort: the table sorts the whole filtered list, then shows `page`
+const sortBy = ref<{ key: string; order: "asc" | "desc" }[]>([]);
+watch(sortBy, () => (page.value = 1));
 
 // ---- Cell text
 const coord = (v: unknown) => num(v)?.toFixed(5) ?? "";
@@ -221,9 +244,16 @@ function openRow(r: GpsItem) {
   selected.value = r;
   drawer.value = true;
 }
-const rowProps = ({ item }: { item: GpsItem }) => ({
-  class: { "row--selected": drawer.value && item === selected.value },
-});
+const rowProps = ({ item }: { item: GpsItem }) => {
+  // Same receive-delay bands/colors as the Excel export (5–10 / 10–30 / > 30 min)
+  const delay = receiveDelayColor(receiveDelay(item));
+  return {
+    class: {
+      "row--selected": drawer.value && item === selected.value,
+      [`row--delay-${delay}`]: !!delay,
+    },
+  };
+};
 
 // ---- Export the API items as is (every field, titled by its key), oldest first
 async function exportExcel() {
@@ -320,7 +350,6 @@ onMounted(async () => {
           <DateRangeFields
             v-model:from="from"
             v-model:to="to"
-            :min="retentionMin('6M')"
             :max-hours="MAX_RANGE_HOURS"
           />
           <v-col cols="12" md="auto">
@@ -416,8 +445,10 @@ onMounted(async () => {
 
       <v-data-table
         :headers="headers"
-        :items="rows"
-        :items-per-page="-1"
+        v-model:sort-by="sortBy"
+        v-model:page="page"
+        :items="filtered"
+        :items-per-page="PAGE_SIZE"
         :loading="loading"
         :no-data-text="
           searched ? t('dltHistory.noData') : t('gpsHistory.notSearched')
@@ -497,7 +528,7 @@ onMounted(async () => {
           }}</span>
         </template>
         <template #item.delay="{ item }">
-          <span class="text-medium-emphasis text-no-wrap">{{
+          <span class="delay-text text-medium-emphasis text-no-wrap">{{
             delayOf(item)
           }}</span>
         </template>

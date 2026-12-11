@@ -32,9 +32,9 @@ export function receiveDelayColor(sec: number | null | undefined) {
 
 /** Excel row fills matching receiveDelayColor (yellow / orange / red) */
 export const DELAY_FILL: Record<string, string> = {
-  caution: "#FFF2CC",
-  warning: "#FCE4D6",
-  error: "#F8D7DA",
+  caution: "#FFF9C4",
+  warning: "#FFE0B2",
+  error: "#FFCDD2",
 };
 
 /** Excel fill for a receive delay in seconds; undefined under 5 min */

@@ -737,6 +737,7 @@ export default {
       "Latest delivery of each device to the chosen destination · see which devices failed or still have data waiting to be sent",
     updated: "Updated {at}",
     autoEvery: "Auto refresh every {every}",
+    nextIn: "next in {time}",
     autoOff: "Auto refresh off",
     interval: { off: "Off", s30: "30 s", m1: "1 min", m5: "5 min" },
     destination: "Destination / line",

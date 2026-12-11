@@ -33,6 +33,14 @@ export function sendDelay(r: DeviceProxyHistoryResponse): number | null {
   return a.isValid() && b.isValid() ? b.diff(a, "millisecond") / 1000 : null;
 }
 
+/** receiveTime − recordTime in seconds; null when either time is missing */
+export function receiveDelay(r: DeviceProxyHistoryResponse): number | null {
+  if (!r.receiveTime || !r.recordTime) return null;
+  const a = dayjs(r.recordTime);
+  const b = dayjs(r.receiveTime);
+  return a.isValid() && b.isValid() ? b.diff(a, "millisecond") / 1000 : null;
+}
+
 /** status from the API, else: sentStatus 2 = failed · no sentTime = not sent · over 30 s = slow */
 export function sendState(r: DeviceProxyHistoryResponse): ProxySendState {
   const api = r.status && API_STATUS[String(r.status).toUpperCase()];

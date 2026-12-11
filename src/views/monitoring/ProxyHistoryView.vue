@@ -20,17 +20,17 @@ import {
   MAX_RANGE_HOURS,
   orDash,
   rangeHours,
-  retentionMin,
   toApiDate,
   todayRange,
 } from "@/utils/format";
 import { dateOnly, durationText, timeMs } from "./lastStatus";
-import { DELAY_FILL } from "./dlt";
+import { receiveDelayColor, receiveDelayFill } from "./dlt";
 import ProxyHistoryDrawer from "./ProxyHistoryDrawer.vue";
 import {
   driverOf,
   PROXY_SEND_COLOR,
   PROXY_SLOW_SEC,
+  receiveDelay,
   sendDelay,
   sendState,
   type ProxySendState,
@@ -95,6 +95,8 @@ const valid = computed(
 type Row = DeviceProxyHistoryResponse & {
   state: ProxySendState;
   delay: number | null;
+  /** receiveTime − recordTime (s), drives the row highlight */
+  recvDelay: number | null;
   driver: string;
 };
 const applied = ref<{ mId: number; tmId: number }>();
@@ -128,6 +130,7 @@ async function load() {
     ...r,
     state: sendState(r),
     delay: sendDelay(r),
+    recvDelay: receiveDelay(r),
     driver: driverOf(r),
   }));
   filter.value = "all";
@@ -220,7 +223,12 @@ function openRow(r: Row) {
   drawer.value = true;
 }
 const rowProps = ({ item }: { item: Row }) => ({
-  class: { "row--selected": drawer.value && item === selected.value },
+  class: {
+    "row--selected": drawer.value && item === selected.value,
+    // Receive-delay bands, same as the Excel export (5–10 / 10–30 / > 30 min)
+    [`row--delay-${receiveDelayColor(item.recvDelay)}`]:
+      !!receiveDelayColor(item.recvDelay),
+  },
 });
 
 // ---- Export the API data[] as is (every field, titled by its key, in API order), oldest first
@@ -231,12 +239,12 @@ async function exportExcel() {
     `${menuItem.value?.name ?? "proxy-history"}-${device.value?.serialNo ?? applied.value?.mId}-${dayjs().format("YYYYMMDD-HHmmss")}.xlsx`,
     exportColumns([], out),
     out,
-    // Slow sends (over 30 s, status SLOW) in orange, like the ส่งช้า chip
+    // Receive delay highlight, same bands as the table (5–10 / 10–30 / > 30 min)
     {
       rowColor: (r) =>
-        sendState(r as unknown as DeviceProxyHistoryResponse) === "slow"
-          ? DELAY_FILL.warning
-          : undefined,
+        receiveDelayFill(
+          receiveDelay(r as unknown as DeviceProxyHistoryResponse),
+        ),
     },
   );
 }
@@ -313,7 +321,6 @@ watch(
           <DateRangeFields
             v-model:from="from"
             v-model:to="to"
-            :min="retentionMin('7D')"
             :max-hours="MAX_RANGE_HOURS"
           />
           <v-col cols="12" md="auto">
@@ -458,10 +465,19 @@ watch(
         <template #item.driverId="{ item }">
           <span class="font-mono">{{ item.driver || "—" }}</span>
         </template>
-        <template #item.receiveTime="{ value }">
-          <span class="font-mono text-no-wrap">{{
-            value ? timeMs(value) : "—"
-          }}</span>
+        <template #item.receiveTime="{ item, value }">
+          <div class="font-mono text-no-wrap">
+            {{ value ? timeMs(value) : "—" }}
+          </div>
+          <v-chip
+            v-if="receiveDelayColor(item.recvDelay)"
+            size="x-small"
+            variant="tonal"
+            :color="receiveDelayColor(item.recvDelay)"
+            class="delay-text font-mono font-weight-bold mt-1"
+          >
+            +{{ durationText(item.recvDelay!) }}
+          </v-chip>
         </template>
         <template #item.sentTime="{ value }">
           <span class="font-mono text-no-wrap">{{

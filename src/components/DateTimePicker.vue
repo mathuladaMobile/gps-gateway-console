@@ -12,7 +12,14 @@ const props = defineProps<{
   /** Recommendation shown under the field, e.g. the allowed range */
   hint?: string;
   required?: boolean;
+  /** Time (HH:mm) set whenever a new day is picked, e.g. 00:00 / 23:59 */
+  dayTime?: string;
 }>();
+
+function pickDate(d: unknown) {
+  date.value = d as Date;
+  if (props.dayTime) time.value = props.dayTime;
+}
 
 const open = ref(false);
 const date = ref<Date>(new Date());
@@ -20,14 +27,16 @@ const time = ref("00:00");
 
 const display = computed(() => {
   const d = dayjs(model.value);
-  return d.isValid() ? d.format("DD MMM , HH:mm") : "";
+  return d.isValid() ? d.format("DD MMM YYYY , HH:mm") : "";
 });
-const minDate = computed(() =>
-  props.min ? dayjs(props.min).format("YYYY-MM-DD") : undefined,
-);
-const maxDate = computed(() =>
-  props.max ? dayjs(props.max).format("YYYY-MM-DD") : undefined,
-);
+// Limit days via allowed-dates instead of min/max: v-date-picker's min/max
+// also restrict the year/month lists, which locked the year selection
+function allowedDates(value: unknown) {
+  const d = dayjs(value as Date);
+  if (props.min && d.isBefore(dayjs(props.min), "day")) return false;
+  if (props.max && d.isAfter(dayjs(props.max), "day")) return false;
+  return true;
+}
 
 // Start from the current value each time the picker opens
 watch(open, (v) => {
@@ -71,9 +80,9 @@ function apply() {
     </template>
     <v-card min-width="328">
       <v-date-picker
-        v-model="date"
-        :min="minDate"
-        :max="maxDate"
+        :model-value="date"
+        @update:model-value="pickDate"
+        :allowed-dates="allowedDates"
         hide-header
         show-adjacent-months
       />

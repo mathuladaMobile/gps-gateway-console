@@ -20,7 +20,6 @@ import {
   downloadExcel,
   orDash,
   rangeHours,
-  retentionMin,
   toApiDate,
   toInputDate,
 } from "@/utils/format";
@@ -273,8 +272,6 @@ async function exportExcel() {
           <DateRangeFields
             v-model:from="from"
             v-model:to="to"
-            :min="retentionMin('12M')"
-            :max="toInputDate(dayjs().endOf('day'))"
             :max-hours="MAX_HOURS"
           />
           <v-col cols="12" md="auto">

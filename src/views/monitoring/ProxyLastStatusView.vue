@@ -149,6 +149,11 @@ const intervalText = computed(
   () => intervals.value.find((i) => i.value === interval.value)?.title ?? "",
 );
 const countdown = ref(interval.value);
+/** Time left until the next auto refresh as m:ss, e.g. 0:42 / 4:59 */
+const countdownText = computed(() => {
+  const s = Math.max(0, countdown.value);
+  return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
+});
 // API refresh only while the page is in use (current tab, browser tab visible,
 // user not idle); coming back after a pause refreshes at once
 const { active } = usePageActive(() => (countdown.value = 1));
@@ -300,11 +305,13 @@ async function exportExcel() {
         <template v-if="loadedAt">
           {{ t("proxyLastStatus.updated", { at: loadedAt }) }} ·
         </template>
-        {{
-          interval
-            ? t("proxyLastStatus.autoEvery", { every: intervalText })
-            : t("proxyLastStatus.autoOff")
-        }}
+        <template v-if="interval">
+          {{ t("proxyLastStatus.autoEvery", { every: intervalText }) }} ·
+          <span class="font-weight-bold text-high-emphasis tabular">{{
+            t("proxyLastStatus.nextIn", { time: countdownText })
+          }}</span>
+        </template>
+        <template v-else>{{ t("proxyLastStatus.autoOff") }}</template>
       </span>
       <v-select
         v-model="interval"
