@@ -124,6 +124,30 @@ sudo nginx -t && sudo systemctl reload nginx
 
 ## 5. Deploy / release
 
+### Linode (Ubuntu), build on the server
+
+[deploy/nginx.conf](deploy/nginx.conf) is the site config for this setup (API at `https://gwc-api.mobileinnovation.co.th`), and [scripts/deploy.sh](scripts/deploy.sh) pulls, builds and switches the release.
+
+```bash
+# once
+sudo apt update && sudo apt install -y nginx git certbot python3-certbot-nginx
+curl -fsSL https://deb.nodesource.com/setup_20.x | sudo bash - && sudo apt install -y nodejs
+sudo ufw allow OpenSSH && sudo ufw allow 'Nginx Full' && sudo ufw enable
+git clone git@github.com:mathuladaMobile/gps-gateway-console.git && cd gps-gateway-console
+bash scripts/deploy.sh                       # first release
+sudo cp deploy/nginx.conf /etc/nginx/sites-available/gps-console   # edit server_name first
+sudo ln -s /etc/nginx/sites-available/gps-console /etc/nginx/sites-enabled/
+sudo rm -f /etc/nginx/sites-enabled/default
+sudo nginx -t && sudo systemctl reload nginx
+sudo certbot --nginx -d <your domain>
+
+# every release
+bash scripts/deploy.sh
+bash scripts/deploy.sh rollback              # if the new release is broken
+```
+
+### Build elsewhere and copy
+
 ```bash
 # on the build machine
 npm ci && npm run build
