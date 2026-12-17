@@ -23,6 +23,12 @@ import {
   toApiDate,
   todayRange,
 } from "@/utils/format";
+import {
+  sortRows,
+  timeValue,
+  type SortItem,
+  type SortValue,
+} from "@/utils/sort";
 import { dateOnly, durationText, timeMs } from "./lastStatus";
 import { receiveDelayColor, receiveDelayFill } from "./dlt";
 import ProxyHistoryDrawer from "./ProxyHistoryDrawer.vue";
@@ -45,8 +51,8 @@ const headers = [
   { title: "proxyHistory.col.sentTime", key: "sentTime" },
   { title: "proxyHistory.col.delay", key: "delay" },
   { title: "col.status", key: "state" },
-  { title: "", key: "view", align: "end" as const },
-].map((h) => ({ ...h, sortable: false }));
+  { title: "", key: "view", align: "end" as const, sortable: false },
+];
 
 type Quick = "1h" | "6h" | "24h" | "custom";
 const QUICK_HOURS: Record<Exclude<Quick, "custom">, number> = {
@@ -202,8 +208,30 @@ const page = ref(1);
 const pageCount = computed(() =>
   Math.max(1, Math.ceil(filtered.value.length / PAGE_SIZE)),
 );
+// ---- Column sort over the whole filtered list, before paging
+const sortBy = ref<SortItem[]>([]);
+watch(sortBy, () => (page.value = 1));
+const sortValue = (r: Row, key: string): SortValue => {
+  switch (key) {
+    case "recordTime":
+    case "receiveTime":
+    case "sentTime":
+      return timeValue(r[key]);
+    case "destination":
+      return `${r.proxyCode} #${r.tmId}`;
+    case "driverId":
+      return r.driver;
+    case "delay":
+      return r.delay;
+    case "state":
+      return t(`proxyHistory.state.${r.state}`);
+    default:
+      return r[key as keyof Row] as SortValue;
+  }
+};
+const sorted = computed(() => sortRows(filtered.value, sortBy.value, sortValue));
 const rows = computed(() =>
-  filtered.value.slice((page.value - 1) * PAGE_SIZE, page.value * PAGE_SIZE),
+  sorted.value.slice((page.value - 1) * PAGE_SIZE, page.value * PAGE_SIZE),
 );
 
 // ---- Header line: the searched device
@@ -428,9 +456,12 @@ watch(
         >{{ error }}</v-alert
       >
 
-      <v-data-table
+      <!-- -server: sorting and paging are done above over the whole list -->
+      <v-data-table-server
+        v-model:sort-by="sortBy"
         :headers="headers.map((h) => ({ ...h, title: tr(h.title) }))"
         :items="rows"
+        :items-length="rows.length"
         :items-per-page="-1"
         :loading="loading"
         :no-data-text="
@@ -519,7 +550,7 @@ watch(
             {{ t("lastStatus.view") }}
           </v-btn>
         </template>
-      </v-data-table>
+      </v-data-table-server>
 
       <v-divider />
       <v-card-text class="d-flex flex-wrap align-center ga-3">

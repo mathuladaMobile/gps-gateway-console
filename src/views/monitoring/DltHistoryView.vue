@@ -34,6 +34,12 @@ import {
   receiveDelayColor,
   receiveDelayFill,
 } from "./dlt";
+import {
+  sortRows,
+  timeValue,
+  type SortItem,
+  type SortValue,
+} from "@/utils/sort";
 import { dateOnly, diffText, timeMs } from "./lastStatus";
 
 const headers = [
@@ -45,8 +51,8 @@ const headers = [
   { title: "dltHistory.col.driver", key: "driverId" },
   { title: "dltHistory.col.speed", key: "speed", align: "end" as const },
   { title: "col.status", key: "sentStatus" },
-  { title: "", key: "view", align: "end" as const },
-].map((h) => ({ ...h, sortable: false }));
+  { title: "", key: "view", align: "end" as const, sortable: false },
+];
 
 const exportHeaders = [
   { title: "col.recordTime", key: "recordTime" },
@@ -128,7 +134,7 @@ async function fetchPage(p: number) {
       ...f,
       page: p,
       pageSize: pageSize.value,
-      order: "desc",
+      order: apiOrder.value,
     }),
   );
   if (!r || f !== applied.value) return;
@@ -163,11 +169,41 @@ watch(pageSize, () => {
   else page.value = 1;
 });
 
+// ---- Column sort. Unpaged backend: over every row, before paging.
+// Paged backend: recordTime goes to the API as `order` (whole range);
+// other columns can only sort the page that is loaded.
+const sortBy = ref<SortItem[]>([]);
+const apiOrder = computed(() =>
+  sortBy.value[0]?.key === "recordTime" && sortBy.value[0].order === "asc"
+    ? "asc"
+    : "desc",
+);
+watch(apiOrder, () => {
+  if (res.value?.serverPaged) fetchPage(1);
+});
+watch(sortBy, () => {
+  if (!res.value?.serverPaged) page.value = 1;
+});
+const sortValue = (r: DLTHistoryResponse, key: string): SortValue => {
+  switch (key) {
+    case "recordTime":
+    case "receiveTime":
+    case "sentTime":
+      return timeValue(r[key]);
+    default:
+      return r[key as keyof DLTHistoryResponse] as SortValue;
+  }
+};
+
 const rows = computed(() => {
   if (!res.value) return [];
-  if (res.value.serverPaged) return res.value.items;
+  if (res.value.serverPaged)
+    return sortRows(res.value.items, sortBy.value, sortValue);
   const start = (page.value - 1) * pageSize.value;
-  return allRows.value.slice(start, start + pageSize.value);
+  return sortRows(allRows.value, sortBy.value, sortValue).slice(
+    start,
+    start + pageSize.value,
+  );
 });
 const total = computed(() => res.value?.total ?? 0);
 /** Without a total, a full page means there may be one more */
@@ -470,9 +506,12 @@ watch(
         >{{ error }}</v-alert
       >
 
-      <v-data-table
+      <!-- -server: sorting and paging are done above -->
+      <v-data-table-server
+        v-model:sort-by="sortBy"
         :headers="headers.map((h) => ({ ...h, title: tr(h.title) }))"
         :items="rows"
+        :items-length="rows.length"
         :items-per-page="-1"
         :loading="loading && !exporting"
         :no-data-text="res ? t('dltHistory.noData') : t('dltHistory.notSearched')"
@@ -559,7 +598,7 @@ watch(
             {{ t("lastStatus.view") }}
           </v-btn>
         </template>
-      </v-data-table>
+      </v-data-table-server>
 
       <v-divider />
       <v-card-text class="d-flex flex-wrap align-center ga-3">
