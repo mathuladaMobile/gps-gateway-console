@@ -135,6 +135,7 @@ curl -fsSL https://deb.nodesource.com/setup_20.x | sudo bash - && sudo apt insta
 sudo ufw allow OpenSSH && sudo ufw allow 'Nginx Full' && sudo ufw enable
 git clone git@github.com:mathuladaMobile/gps-gateway-console.git && cd gps-gateway-console
 bash scripts/deploy.sh                       # first release
+sudo cp deploy/security-headers.conf /etc/nginx/snippets/gps-console-headers.conf
 sudo cp deploy/nginx.conf /etc/nginx/sites-available/gps-console   # edit server_name first
 sudo ln -s /etc/nginx/sites-available/gps-console /etc/nginx/sites-enabled/
 sudo rm -f /etc/nginx/sites-enabled/default
